@@ -1,0 +1,57 @@
+<!-- Presents unlock targets and their occupants using shared Fluent table resources -->
+<Page x:Class="Win10ExplorerKit.UI.Views.Pages.UnlockPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" xmlns:s="clr-namespace:Win10ExplorerKit.UI.Services" Background="Transparent" ScrollViewer.CanContentScroll="False">
+ <Page.Resources>
+  <Style x:Key="UnlockCellText" TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Margin" Value="8,0"/><Setter Property="ToolTip" Value="{Binding Text, RelativeSource={RelativeSource Self}}"/></Style>
+  <Style x:Key="UnlockReadOnlyCell" TargetType="DataGridCell" BasedOn="{StaticResource DefaultDataGridCellStyle}">
+   <Setter Property="Focusable" Value="False"/>
+   <EventSetter Event="PreviewMouseLeftButtonDown" Handler="IgnoreRowClick"/>
+  </Style>
+ </Page.Resources>
+ <Border Background="{DynamicResource KitSurfaceBrush}" BorderBrush="{DynamicResource KitBorderBrush}" BorderThickness="1" CornerRadius="10" Margin="0,0,12,12">
+  <Grid x:Name="Layout" Margin="24,16,24,20" SizeChanged="LayoutChanged">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="1.3*" MinHeight="60"/><RowDefinition Height="16"/><RowDefinition Height="*" MinHeight="50"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+   <TextBlock x:Name="Heading" Text="{Binding [unlock.title], Source={x:Static s:LocalizedText.Instance}}" Style="{StaticResource PageTitle}"/>
+   <WrapPanel x:Name="Toolbar" Grid.Row="1" Margin="{StaticResource SectionBottomMargin}">
+    <ui:Button Cursor="Hand" Content="{Binding [permissions.addFiles], Source={x:Static s:LocalizedText.Instance}}" Appearance="Primary" Click="AddFiles" Margin="0,0,8,0"/>
+    <ui:Button Cursor="Hand" Content="{Binding [permissions.addFolders], Source={x:Static s:LocalizedText.Instance}}" Click="AddFolders" Margin="0,0,8,0"/>
+    <ui:Button Cursor="Hand" Content="{Binding [unlock.refresh], Source={x:Static s:LocalizedText.Instance}}" Click="Refresh" IsEnabled="{Binding CanApply}"/>
+   </WrapPanel>
+   <Grid Grid.Row="2">
+    <DataGrid x:Name="Targets" Style="{StaticResource KitTableStyle}" ItemsSource="{Binding Rows}" AllowDrop="True" CellStyle="{StaticResource UnlockReadOnlyCell}" SelectionChanged="ClearRowSelection" CanUserSortColumns="True" MinColumnWidth="70">
+     <DataGrid.Columns>
+      <DataGridTextColumn Header="{Binding [permissions.name], Source={x:Static s:LocalizedText.Instance}}" Binding="{Binding Name}" ElementStyle="{StaticResource UnlockCellText}" Width="1*"/>
+      <DataGridTextColumn Header="{Binding [permissions.path], Source={x:Static s:LocalizedText.Instance}}" Binding="{Binding Path}" ElementStyle="{StaticResource UnlockCellText}" Width="2*"/>
+      <DataGridTextColumn Header="{Binding [unlock.status], Source={x:Static s:LocalizedText.Instance}}" Binding="{Binding Status}" ElementStyle="{StaticResource UnlockCellText}" Width="1.2*"/>
+     </DataGrid.Columns>
+    </DataGrid>
+    <StackPanel x:Name="EmptyState" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24,40,24,0" IsHitTestVisible="False">
+     <StackPanel.Style><Style TargetType="StackPanel"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Rows.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></StackPanel.Style>
+     <ui:SymbolIcon Symbol="DocumentAdd24" FontSize="32" Foreground="{DynamicResource KitAccentTextBrush}" HorizontalAlignment="Center" Margin="0,0,0,12"/>
+     <TextBlock Text="{Binding [permissions.empty], Source={x:Static s:LocalizedText.Instance}}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+    </StackPanel>
+   </Grid>
+   <DataGrid x:Name="Occupants" Grid.Row="4" Style="{StaticResource KitTableStyle}" ItemsSource="{Binding Processes}" AllowDrop="True" CellStyle="{StaticResource UnlockReadOnlyCell}" SelectionChanged="ClearRowSelection" MinColumnWidth="70" CanUserSortColumns="True" AutomationProperties.Name="{Binding [unlock.occupants], Source={x:Static s:LocalizedText.Instance}}">
+    <DataGrid.Columns>
+     <DataGridTextColumn Header="{Binding [unlock.process], Source={x:Static s:LocalizedText.Instance}}" Binding="{Binding Name}" ElementStyle="{StaticResource UnlockCellText}" Width="160" MinWidth="100"/>
+     <DataGridTextColumn Header="PID" Binding="{Binding ProcessId}" ElementStyle="{StaticResource UnlockCellText}" Width="70"/>
+     <DataGridTextColumn Header="{Binding [unlock.processPath], Source={x:Static s:LocalizedText.Instance}}" Binding="{Binding ProcessPath}" ElementStyle="{StaticResource UnlockCellText}" Width="*" MinWidth="100"/>
+    </DataGrid.Columns>
+   </DataGrid>
+   <StackPanel x:Name="Actions" Grid.Row="5" Margin="{StaticResource SectionTopMargin}">
+    <s:SeparatedActionsPanel>
+     <StackPanel Orientation="Horizontal">
+      <CheckBox Cursor="Hand" Content="{Binding [unlock.force], Source={x:Static s:LocalizedText.Instance}}" IsChecked="{Binding Force}" IsEnabled="{Binding CanEdit}" VerticalAlignment="Center"/>
+      <ui:SymbolIcon x:Name="ForceHelp" Symbol="Info20" Style="{StaticResource HelpIconStyle}" Margin="6,0,12,0" AutomationProperties.Name="{Binding [unlock.modeHelp], Source={x:Static s:LocalizedText.Instance}}">
+       <ui:SymbolIcon.ToolTip><ToolTip><TextBlock MaxWidth="340" TextWrapping="Wrap" Text="{Binding [unlock.modeHelp], Source={x:Static s:LocalizedText.Instance}}"/></ToolTip></ui:SymbolIcon.ToolTip>
+      </ui:SymbolIcon>
+      <ui:Button Cursor="Hand" Content="{Binding ActionLabel}" Appearance="Primary" IsEnabled="{Binding CanApply}" Click="Unlock" ToolTip="{Binding ActionHint}"/>
+     </StackPanel>
+     <StackPanel Orientation="Horizontal">
+      <ui:Button Cursor="Hand" Content="{Binding [hash.clear], Source={x:Static s:LocalizedText.Instance}}" IsEnabled="{Binding CanEdit}" Click="Clear" Margin="0,0,8,0"/>
+      <ui:Button Cursor="Hand" Content="{Binding [hash.cancel], Source={x:Static s:LocalizedText.Instance}}" IsEnabled="{Binding IsBusy}" Click="Cancel"/>
+     </StackPanel>
+    </s:SeparatedActionsPanel>
+   </StackPanel>
+  </Grid>
+ </Border>
+</Page>

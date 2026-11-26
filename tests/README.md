@@ -46,3 +46,27 @@ exit the application explicitly after the check.
 
 Manual checks cover tray popup behavior, Explorer restart, drag-and-drop,
 light/dark themes, language switching and 100%–200% display scaling.
+
+Optional file unlocking checks after building:
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\UnlockSmoke\Invoke-Smoke.ps1 -CoreOnly
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\UnlockSmoke\Invoke-Smoke.ps1 -Elevated
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\UnlockSmoke\Invoke-Smoke.ps1 -ElevationBoundary
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\UnlockSmoke\Invoke-UiSmoke.ps1
+```
+
+The native checks create their own files, directories, mappings, DLL and holder
+processes. They verify normal and forced unlocking, unrelated handles, process
+identity checks, cancellation and query timeout cleanup. `-Platform x86` uses
+32-bit holders; `-Elevated` requests UAC once for the complete harness and checks
+the production worker channel. Only fixture processes can be stopped by the
+harness. `-ElevationBoundary` keeps the parent unelevated and checks one real
+worker batch, requesting UAC only when required. The UI check uses synthetic results for both languages, themes and
+window sizes, without performing unlock actions. Reports stay under `.work/`.
+Use `tests/ShellSmoke/Invoke-Smoke.ps1 -Feature unlock` to check its isolated
+multi-selection COM route, or `-Feature permissions` for the permission route.
+
+Use `tests/UnlockSmoke/Invoke-Smoke.ps1 -QueryPath <file>` for a read-only
+query timing check. This mode never invokes normal or forced unlocking and
+does not request UAC.

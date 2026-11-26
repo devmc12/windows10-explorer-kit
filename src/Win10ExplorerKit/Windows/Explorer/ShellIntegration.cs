@@ -36,6 +36,7 @@ namespace Win10ExplorerKit.Windows.Explorer
             }
             HashShellRegistration.Install();
             PermissionShellRegistration.Install();
+            UnlockShellRegistration.Install();
             new StartupRegistration(AppPaths.ExecutablePath).SetEnabled(true);
             RefreshLabels();
         }
@@ -47,6 +48,7 @@ namespace Win10ExplorerKit.Windows.Explorer
         {
             HashShellRegistration.RefreshLabels();
             PermissionShellRegistration.RefreshLabels();
+            UnlockShellRegistration.RefreshLabels();
             string label = TranslationService.T("shell.copyPaths");
             foreach (string path in MenuRoots)
             {
@@ -67,6 +69,7 @@ namespace Win10ExplorerKit.Windows.Explorer
         {
             HashShellRegistration.Uninstall();
             PermissionShellRegistration.Uninstall();
+            UnlockShellRegistration.Uninstall();
             foreach (string path in MenuRoots)
             {
                 Registry.CurrentUser.DeleteSubKeyTree(path, false);

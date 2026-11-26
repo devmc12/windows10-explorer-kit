@@ -115,14 +115,15 @@ namespace Win10ExplorerKit.App.Activation
         /// <param name="request">Deserialized request</param>
         private static void Validate(ActivationRequest request)
         {
-            if (request != null && (request.Action == "begin-permissions" || request.Action == "append-permissions" || request.Action == "end-permissions"))
+            if (request != null && (request.Action == "begin-permissions" || request.Action == "append-permissions" || request.Action == "end-permissions" ||
+                request.Action == "begin-unlock" || request.Action == "append-unlock" || request.Action == "end-unlock"))
             {
                 if (!Guid.TryParseExact(request.BatchId, "N", out _) || request.Sequence < 0)
                     throw new InvalidDataException("Invalid permission batch");
-                if (request.Action == "append-permissions") ValidatePaths(request.Paths);
+                if (request.Action == "append-permissions" || request.Action == "append-unlock") ValidatePaths(request.Paths);
                 return;
             }
-            if (request == null || (request.Action != "hash" && request.Action != "settings" && request.Action != "folders" && request.Action != "begin-hash" && request.Action != "append-hash"))
+            if (request == null || (request.Action != "hash" && request.Action != "settings" && request.Action != "folders" && request.Action != "unlock" && request.Action != "begin-hash" && request.Action != "append-hash"))
                 throw new InvalidDataException("Invalid activation command");
             if (request.Action == "append-hash")
             {

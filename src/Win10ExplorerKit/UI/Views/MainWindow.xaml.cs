@@ -19,7 +19,8 @@ namespace Win10ExplorerKit.UI.Views
         /// <param name="hash">Background hashing state</param>
         /// <param name="settings">Settings and folder commands</param>
         /// <param name="permissions">Shared permission operations</param>
-        internal MainWindow(HashViewModel hash, SettingsViewModel settings, PermissionViewModel permissions)
+        /// <param name="unlock">Shared occupancy queries and unlock operations</param>
+        internal MainWindow(HashViewModel hash, SettingsViewModel settings, PermissionViewModel permissions, UnlockViewModel unlock)
         {
             InitializeComponent();
             // Use the framework chrome after successful binding initialization
@@ -36,6 +37,7 @@ namespace Win10ExplorerKit.UI.Views
             _pages.Add(typeof(FoldersPage), new FoldersPage(settings));
             _pages.Add(typeof(SettingsPage), new SettingsPage(settings));
             _pages.Add(typeof(PermissionsPage), new PermissionsPage(permissions));
+            _pages.Add(typeof(UnlockPage), new UnlockPage(unlock));
             Navigation.SetServiceProvider(this);
             _notifications.SetSnackbarPresenter(Notifications);
             AllowDrop = true;
@@ -53,6 +55,8 @@ namespace Win10ExplorerKit.UI.Views
                 {
                     if (Navigation.SelectedItem is NavigationViewItem selected && selected.TargetPageType == typeof(PermissionsPage))
                         permissions.AddPaths(paths);
+                    else if (Navigation.SelectedItem is NavigationViewItem current && current.TargetPageType == typeof(UnlockPage))
+                        unlock.AddPaths(paths);
                     else { Open("hash"); hash.AddPaths(paths); }
                 }
                 args.Handled = true;
@@ -81,7 +85,7 @@ namespace Win10ExplorerKit.UI.Views
         /// <returns>The matching page or null</returns>
         public object GetService(Type serviceType) => _pages.TryGetValue(serviceType, out object page) ? page : null;
         /// <summary>Shows and activates the requested tool without creating duplicate windows</summary>
-        /// <param name="page">hash, folders or settings</param>
+        /// <param name="page">Requested feature or settings page</param>
         internal void Open(string page)
         {
             if (_opening) return;
@@ -90,7 +94,7 @@ namespace Win10ExplorerKit.UI.Views
             {
                 if (!IsVisible) Show();
                 if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
-                Navigation.Navigate(page == "permissions" ? typeof(PermissionsPage) : page == "settings" ? typeof(SettingsPage) : page == "folders" ? typeof(FoldersPage) : typeof(HashPage));
+                Navigation.Navigate(page == "unlock" ? typeof(UnlockPage) : page == "permissions" ? typeof(PermissionsPage) : page == "settings" ? typeof(SettingsPage) : page == "folders" ? typeof(FoldersPage) : typeof(HashPage));
                 Activate();
             }
             finally { _opening = false; }

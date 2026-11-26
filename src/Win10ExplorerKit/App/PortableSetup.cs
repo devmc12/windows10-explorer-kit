@@ -5,8 +5,8 @@ namespace Win10ExplorerKit.App
 {
     internal static class PortableSetup
     {
-        // Revision 3 adds permission commands to the shared native COM host
-        private const string HashRegistrationVersion = "3";
+        // Revision 4 adds the unlock command while retaining the existing INI registration key
+        private const string HashRegistrationVersion = "4";
         /// <summary>
         /// Registers a portable location once, preserving later startup choices on normal launches
         /// </summary>

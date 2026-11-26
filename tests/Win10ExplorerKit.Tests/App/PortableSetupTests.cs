@@ -11,9 +11,12 @@ namespace Win10ExplorerKit.Tests.App
     {
         private string _directory;
 
-        /// <summary>Migrates existing portable hash registration without changing startup preferences</summary>
-        [TestMethod]
-        public void UpgradesAnyCpuHashRegistrationToNativeHosts()
+        /// <summary>Migrates earlier portable registrations without changing startup preferences</summary>
+        /// <param name="previous">Previously recorded integration revision</param>
+        [DataTestMethod]
+        [DataRow("1")]
+        [DataRow("3")]
+        public void UpgradesPortableRegistrationWithoutResettingPreferences(string previous)
         {
             string config = Path.Combine(_directory, "Config.ini");
             string executable = Path.Combine(_directory, "Win10ExplorerKit.exe");
@@ -22,7 +25,7 @@ namespace Win10ExplorerKit.Tests.App
             store.Update(document =>
             {
                 document.Set("Integration", "PortablePath", executable);
-                document.Set("Integration", "HashRegistration", "1");
+                document.Set("Integration", "HashRegistration", previous);
                 document.Set("Hash", "Algorithm", "MD5");
             });
             int registrations = 0, upgrades = 0;
@@ -30,7 +33,7 @@ namespace Win10ExplorerKit.Tests.App
             PortableSetup.EnsureRegistered(_directory, config, executable, () => registrations++, () => upgrades++);
             Assert.AreEqual(0, registrations);
             Assert.AreEqual(1, upgrades);
-            Assert.AreEqual("3", store.Read().Get("Integration", "HashRegistration", null));
+            Assert.AreEqual("4", store.Read().Get("Integration", "HashRegistration", null));
             Assert.AreEqual("MD5", store.Read().Get("Hash", "Algorithm", null));
         }
 

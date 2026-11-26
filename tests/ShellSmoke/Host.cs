@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -34,7 +35,7 @@ internal static class SmokeHost
             Marshal.ThrowExceptionForHR(HashComNative.OleInitialize(IntPtr.Zero));
             try
             {
-                if (args[0] == "server") Server(clsid, directory, role);
+                if (args[0] == "server") Server(clsid, directory, role, args.Length > 3 ? args[3] : "hash");
                 else Client(clsid, directory, args[3], int.Parse(args[4]), args[0] == "menu");
             }
             finally { HashComNative.OleUninitialize(); }
@@ -47,27 +48,32 @@ internal static class SmokeHost
     /// <param name="clsid">Temporary COM identity</param>
     /// <param name="directory">Temporary data and report directory</param>
     /// <param name="role">Temporary single-instance role</param>
-    private static void Server(Guid clsid, string directory, string role)
+    /// <param name="feature">Explicit command route</param>
+    private static void Server(Guid clsid, string directory, string role, string feature)
     {
 
         var dispatcher = Dispatcher.CurrentDispatcher;
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(dispatcher));
         var settings = new SettingsService(Path.Combine(directory, "Config.ini"), "en");
         var model = new HashViewModel(settings, delegate(string message) { }, delegate(string text) { return true; });
+        var selections = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var inbox = new SelectionInbox(feature, frame => frame.Operation == (feature == "unlock" ? "scan" : "manage"),
+            frame => { selections.UnionWith(frame.Paths); return true; });
         using (var owner = new SingleInstance(role))
         using (var context = new HashApplicationContext(settings, owner, clsid, delegate(ActivationRequest request, bool start)
         {
+            if (feature != "hash") return Task.FromResult(inbox.Receive(request));
             if (request.Action == "append-hash") model.AddPaths(request.Paths);
             return Task.FromResult(model.InputEpoch);
-        }))
+        }, feature == "hash" ? null : feature == "unlock" ? "unlock" : "manage"))
         {
             var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
             string previous = null;
             timer.Tick += delegate
             {
-                int complete = model.Rows.Count(row => row.CanCopy);
+                int complete = feature == "hash" ? model.Rows.Count(row => row.CanCopy) : selections.Count;
                 int failed = model.Rows.Count(row => row.Item.State == HashState.Failed);
-                string state = string.Join(",", Process.GetCurrentProcess().Id, model.Rows.Count, complete, failed, model.IsBusy);
+                string state = string.Join(",", Process.GetCurrentProcess().Id, feature == "hash" ? model.Rows.Count : selections.Count, complete, failed, model.IsBusy);
                 if (state != previous) { previous = state; File.WriteAllText(Path.Combine(directory, "state.txt"), state); }
             };
             timer.Start();

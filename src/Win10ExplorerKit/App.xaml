@@ -175,11 +175,12 @@
             </Setter.Value>
         </Setter>
    </Style>
+  <CornerRadius x:Key="KitTableRowCornerRadius">0</CornerRadius>
   <Style x:Key="KitTableRowStyle" TargetType="DataGridRow" BasedOn="{StaticResource DefaultDataGridRowStyle}">
    <Setter Property="Template"><Setter.Value>
     <ControlTemplate TargetType="DataGridRow">
-     <Border x:Name="RowSurface" Background="{TemplateBinding Background}" CornerRadius="4" SnapsToDevicePixels="True">
-      <DataGridCellsPresenter ItemsPanel="{TemplateBinding ItemsPanel}" SnapsToDevicePixels="True"/>
+     <Border x:Name="RowSurface" Background="{TemplateBinding Background}" CornerRadius="{DynamicResource KitTableRowCornerRadius}" SnapsToDevicePixels="True">
+      <DataGridCellsPresenter MinHeight="34" ItemsPanel="{TemplateBinding ItemsPanel}" SnapsToDevicePixels="True"/>
      </Border>
      <ControlTemplate.Triggers>
       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="RowSurface" Property="Background" Value="{DynamicResource ListViewItemBackgroundPointerOver}"/></Trigger>
@@ -215,6 +216,13 @@
    </Style>
    <Thickness x:Key="SectionBottomMargin">0,0,0,16</Thickness>
    <Thickness x:Key="SectionTopMargin">0,16,0,0</Thickness>
+   <Style x:Key="HelpIconStyle" TargetType="ui:SymbolIcon">
+    <Setter Property="FontSize" Value="16"/><Setter Property="Width" Value="24"/><Setter Property="Height" Value="24"/>
+    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+    <Setter Property="VerticalAlignment" Value="Center"/><Setter Property="Focusable" Value="True"/>
+    <Setter Property="Cursor" Value="Help"/><Setter Property="ToolTipService.InitialShowDelay" Value="300"/>
+    <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
+   </Style>
    <Style x:Key="PageTitle" TargetType="TextBlock"><Setter Property="FontSize" Value="24"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="{StaticResource SectionBottomMargin}"/></Style>
    <Style x:Key="SettingRow" TargetType="Grid"><Setter Property="MinHeight" Value="60"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
   </ResourceDictionary>

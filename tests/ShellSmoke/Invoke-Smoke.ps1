@@ -9,8 +9,11 @@ Reports and a window image are retained under .work/shell-smoke-*.
 Number of individual files in the first selection
 .PARAMETER Language
 Locale used for the test window
+.PARAMETER Feature
+Shell command route to check without performing native permission or unlock actions
 #>
-param([ValidateRange(1, 10000)][int]$Count = 1000, [ValidateSet('en','zh-CN')][string]$Language = 'en')
+param([ValidateRange(1, 10000)][int]$Count = 1000, [ValidateSet('en','zh-CN')][string]$Language = 'en',
+    [ValidateSet('hash','unlock','permissions')][string]$Feature = 'hash')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $build = Join-Path $root 'src\Win10ExplorerKit\bin\Release\net48'
@@ -48,7 +51,7 @@ try {
     }
     $server = Join-Path $workspace 'x64\Win10ExplorerKit.Tests.exe'
     $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($registryPath + '\LocalServer32')
-    try { $key.SetValue('', ('"{0}" server {1} "{2}"' -f $server,$classId,$workspace)) }
+    try { $key.SetValue('', ('"{0}" server {1} "{2}" {3}' -f $server,$classId,$workspace,$Feature)) }
     finally { $key.Dispose() }
     $fixtures = Join-Path $workspace 'fixtures'
     New-Item -ItemType Directory -Path $fixtures -Force | Out-Null
@@ -83,7 +86,8 @@ try {
     [IO.File]::WriteAllText((Join-Path $folder 'two.txt'), 'two')
     [IO.File]::WriteAllText((Join-Path $folder 'nested\excluded.txt'), 'excluded')
     [IO.File]::WriteAllLines($manifest, @($paths) + @($extra, $folder))
-    & $server menu $classId $workspace $manifest ($Count + 3)
+    $expected = if ($Feature -eq 'hash') { $Count + 3 } else { $Count + 2 }
+    & $server menu $classId $workspace $manifest $expected
     if ($LASTEXITCODE -ne 0) { throw 'Native mixed-selection context menu failed' }
     $hostProcess = Get-Process -Id $initialProcess
     Write-Host ("Hash host private memory: {0:N1} MiB" -f ($hostProcess.PrivateMemorySize64 / 1MB))

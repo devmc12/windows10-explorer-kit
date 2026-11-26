@@ -26,6 +26,8 @@ namespace Win10ExplorerKit.App
         private HashViewModel _hash;
         private PermissionViewModel _permissions;
         private PermissionInbox _permissionInbox;
+        private UnlockViewModel _unlock;
+        private SelectionInbox _unlockInbox;
         private SettingsViewModel _preferences;
         private TrayController _tray;
         private ExplorerHotkeyService _hotkey;
@@ -56,6 +58,12 @@ namespace Win10ExplorerKit.App
             _folders = new FolderRecoveryService(_settings);
             _hash = new HashViewModel(_settings, Notify);
             _permissions = new PermissionViewModel(Notify);
+            _unlock = new UnlockViewModel(Notify);
+            _unlockInbox = new SelectionInbox("unlock", request => request.Operation == "scan", request =>
+            {
+                if (!_unlock.AddPaths(request.Paths)) return false;
+                Open("unlock"); return true;
+            });
             _permissionInbox = new PermissionInbox(request =>
             {
                 if (request.Operation == "manage")
@@ -73,7 +81,7 @@ namespace Win10ExplorerKit.App
             _channel = new ActivationChannel((request, token) => Dispatcher.InvokeAsync(() => Accept(request), DispatcherPriority.Background, token).Task);
             _settings.Changed += SettingsChanged;
             SystemEvents.UserPreferenceChanged += SystemChanged;
-            _shutdown.Tick += async (sender, tick) => { _permissionInbox.Sweep(); if (_instance.StopRequested()) await StopAsync(); };
+            _shutdown.Tick += async (sender, tick) => { _permissionInbox.Sweep(); _unlockInbox.Sweep(); if (_instance.StopRequested()) await StopAsync(); };
             _shutdown.Start();
             RefreshShellLabels();
             if (!_hidden) Open(_initialPage);
@@ -82,6 +90,7 @@ namespace Win10ExplorerKit.App
         private int Accept(ActivationRequest request)
         {
             if (_stopping) return -1;
+            if (request.Action.EndsWith("-unlock", StringComparison.Ordinal)) return _unlockInbox.Receive(request);
             if (request.Action.EndsWith("-permissions", StringComparison.Ordinal)) return _permissionInbox.Receive(request);
             if (request.Action == "append-hash")
             {
@@ -98,7 +107,7 @@ namespace Win10ExplorerKit.App
             _openingWindow = true;
             try
             {
-                if (_window == null) { _window = new UI.Views.MainWindow(_hash, _preferences, _permissions); MainWindow = _window; }
+                if (_window == null) { _window = new UI.Views.MainWindow(_hash, _preferences, _permissions, _unlock); MainWindow = _window; }
                 _window.Open(page);
             }
             finally { _openingWindow = false; }
@@ -116,7 +125,7 @@ namespace Win10ExplorerKit.App
             if (_displayLanguage != _settings.Language)
             {
                 _displayLanguage = _settings.Language;
-                LocalizedText.Instance.Refresh(); _hash.RefreshLanguage(); _permissions.RefreshLanguage(); RefreshShellLabels();
+                LocalizedText.Instance.Refresh(); _hash.RefreshLanguage(); _permissions.RefreshLanguage(); _unlock.RefreshLanguage(); RefreshShellLabels();
             }
             if (_displayTheme != _settings.Theme) { _displayTheme = _settings.Theme; ApplyTheme(); }
         }
@@ -157,6 +166,7 @@ namespace Win10ExplorerKit.App
         {
             if (_stopping) return; _stopping = true;
             _permissions.Stop();
+            _unlock.Stop();
             _hotkey?.Dispose(); _tray?.Dispose();
             _copy?.Dispose();
             _folders?.Dispose();
@@ -165,7 +175,7 @@ namespace Win10ExplorerKit.App
             {
                 // Permission writes must finish before releasing installer ownership, even if a native call stalls
                 // The installer times out and reports busy instead of replacing files during an ACL write
-                await _permissions.Completion;
+                await Task.WhenAll(_permissions.Completion, _unlock.Completion);
                 Task cleanup = Task.WhenAll(_preferences.FlushAsync(), _hash.CloseAsync(), _folders.Completion,
                     _copy.Completion, _channel.Completion, _labelRefresh);
                 if (await Task.WhenAny(cleanup, Task.Delay(ShutdownTimeoutMilliseconds)) == cleanup) await cleanup;

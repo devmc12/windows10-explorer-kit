@@ -26,17 +26,18 @@ namespace Win10ExplorerKit.App.Hashing
         private readonly HashClassFactory _factory;
         private DateTime _lastActivity = DateTime.UtcNow;
         private uint _cookie;
-        private readonly List<HashClassFactory> _permissionFactories = new List<HashClassFactory>();
-        private readonly List<uint> _permissionCookies = new List<uint>();
+        private readonly List<HashClassFactory> _selectionFactories = new List<HashClassFactory>();
+        private readonly List<uint> _selectionCookies = new List<uint>();
         private int _requests;
         private int _locks;
         private bool _stopping;
         /// <summary>Publishes a lightweight COM selection forwarder on its owning STA</summary>
         /// <param name="settings">Loaded locale for failure feedback</param><param name="instance">Process ownership</param><param name="classId">Optional isolated test identity</param>
         /// <param name="forward">Optional isolated selection receiver for integration checks</param>
-        internal HashApplicationContext(SettingsService settings, SingleInstance instance, Guid? classId = null, Func<ActivationRequest, bool, Task<int>> forward = null)
+        /// <param name="operation">Fixed command for an isolated test identity</param>
+        internal HashApplicationContext(SettingsService settings, SingleInstance instance, Guid? classId = null, Func<ActivationRequest, bool, Task<int>> forward = null, string operation = null)
         {
-            _instance = instance; _factory = new HashClassFactory(this);
+            _instance = instance; _factory = new HashClassFactory(this, operation);
             _forward = forward ?? ((request, start) => ActivationChannel.SendAsync(request, start, _cancel.Token));
             IntPtr pointer = Marshal.GetIUnknownForObject(_factory);
             Guid clsid = classId ?? new Guid(HashShellRegistration.ClassId);
@@ -47,28 +48,30 @@ namespace Win10ExplorerKit.App.Hashing
             {
                 try
                 {
-                    for (int index = 0; index < PermissionShellRegistration.ClassIds.Length; index++)
+                    string[] ids = PermissionShellRegistration.ClassIds.Concat(new[] { UnlockShellRegistration.ClassId }).ToArray();
+                    string[] operations = PermissionShellRegistration.Operations.Concat(new[] { "unlock" }).ToArray();
+                    for (int index = 0; index < ids.Length; index++)
                     {
-                        var factory = new HashClassFactory(this, PermissionShellRegistration.Operations[index]);
-                        _permissionFactories.Add(factory);
+                        var factory = new HashClassFactory(this, operations[index]);
+                        _selectionFactories.Add(factory);
                         IntPtr entry = Marshal.GetIUnknownForObject(factory);
-                        Guid id = new Guid(PermissionShellRegistration.ClassIds[index]);
+                        Guid id = new Guid(ids[index]);
                         try
                         {
                             Marshal.ThrowExceptionForHR(HashComNative.CoRegisterClassObject(ref id, entry, 4, 1, out uint cookie));
-                            _permissionCookies.Add(cookie);
+                            _selectionCookies.Add(cookie);
                         }
                         finally { Marshal.Release(entry); }
                     }
                 }
-                catch { RevokePermissions(); if (_cookie != 0) { HashComNative.CoRevokeClassObject(_cookie); _cookie = 0; } throw; }
+                catch { RevokeSelections(); if (_cookie != 0) { HashComNative.CoRevokeClassObject(_cookie); _cookie = 0; } throw; }
             }
             _lifetime.Tick += LifetimeTick; _lifetime.Start();
         }
         /// <summary>Tracks an explicit COM lock</summary><param name="locked">Acquire or release</param>
         internal void ServerLock(bool locked) { _locks = Math.Max(0, _locks + (locked ? 1 : -1)); _lastActivity = DateTime.UtcNow; }
         /// <summary>Retains a selection and returns promptly to Explorer</summary><param name="selection">Shell selection</param>
-        /// <param name="operation">Optional fixed permission operation</param>
+        /// <param name="operation">Fixed shell command or null for hashing</param>
         internal void Accept(IShellItemArray selection, string operation = null)
         {
             if (_stopping) throw new COMException("Hash host is closing", unchecked((int)0x80010108));
@@ -85,23 +88,25 @@ namespace Win10ExplorerKit.App.Hashing
         }
         /// <summary>Enumerates COM objects only on their STA and forwards plain path batches</summary>
         /// <param name="selection">Owned selection reference</param><returns>Completion after transfer</returns>
-        /// <param name="operation">Optional permission action</param>
+        /// <param name="operation">Fixed shell command or null for hashing</param>
         private async Task ReceiveAsync(IShellItemArray selection, string operation)
         {
             try
             {
                 selection.GetCount(out uint count);
                 if (count == 0) return;
-                bool permissions = operation != null;
-                if (permissions && count > Features.Permissions.PermissionInbox.MaximumItems) throw new InvalidOperationException();
+                string feature = operation == null ? "hash" : operation == "unlock" ? "unlock"
+                    : PermissionShellRegistration.Operations.Contains(operation) ? "permissions" : throw new InvalidOperationException();
+                bool transactional = feature != "hash";
+                if (transactional && count > SelectionInbox.MaximumItems) throw new InvalidOperationException();
                 string batchId = Guid.NewGuid().ToString("N");
                 int sequence = 0;
-                int epoch = await _forward(permissions
-                    ? new ActivationRequest { Action = "begin-permissions", BatchId = batchId, Operation = operation, Total = (int)count }
+                int epoch = await _forward(transactional
+                    ? new ActivationRequest { Action = "begin-" + feature, BatchId = batchId, Operation = feature == "unlock" ? "scan" : operation, Total = (int)count }
                     : new ActivationRequest { Action = "begin-hash" }, true);
                 if (epoch < 0) return;
-                Func<List<string>, Task<int>> forward = paths => permissions
-                    ? _forward(new ActivationRequest { Action = "append-permissions", BatchId = batchId, Sequence = sequence++, Paths = paths.ToArray() }, false)
+                Func<List<string>, Task<int>> forward = paths => transactional
+                    ? _forward(new ActivationRequest { Action = "append-" + feature, BatchId = batchId, Sequence = sequence++, Paths = paths.ToArray() }, false)
                     : ForwardAsync(paths, epoch);
                 var batch = new List<string>(); int characters = 0;
                 for (uint index = 0; index < count && !_stopping; index++)
@@ -112,7 +117,7 @@ namespace Win10ExplorerKit.App.Hashing
                         selection.GetItemAt(index, out item); item.GetDisplayName(FileSystemPath, out name);
                         path = Marshal.PtrToStringUni(name);
                     }
-                    catch (COMException ex) { if (permissions) throw; AppLogger.Write("Hash selection unavailable", ex); }
+                    catch (COMException ex) { if (transactional) throw; AppLogger.Write("Shell selection unavailable", ex); }
                     finally { if (name != IntPtr.Zero) Marshal.FreeCoTaskMem(name); if (item != null) Marshal.ReleaseComObject(item); }
                     if (!string.IsNullOrWhiteSpace(path))
                     {
@@ -132,14 +137,14 @@ namespace Win10ExplorerKit.App.Hashing
                     if ((index + 1) % SelectionBatchSize == 0) await Task.Delay(1);
                 }
                 if (!_stopping && batch.Count > 0 && await forward(batch) < 0) throw new InvalidOperationException();
-                if (!_stopping && permissions && await _forward(new ActivationRequest {
-                    Action = "end-permissions", BatchId = batchId, Sequence = sequence }, false) < 0)
+                if (!_stopping && transactional && await _forward(new ActivationRequest {
+                    Action = "end-" + feature, BatchId = batchId, Sequence = sequence }, false) < 0)
                     throw new InvalidOperationException();
             }
             catch (Exception ex)
             {
-                AppLogger.Write("Hash selection forwarding failed", ex);
-                if (!_stopping) await UI.Services.DialogService.ShowAsync(TranslationService.T(operation == null ? "hash.selectionError" : "permissions.selectionError"));
+                AppLogger.Write("Shell selection forwarding failed", ex);
+                if (!_stopping) await UI.Services.DialogService.ShowAsync(TranslationService.T(operation == null ? "hash.selectionError" : operation == "unlock" ? "unlock.selectionError" : "permissions.selectionError"));
             }
             finally { Marshal.ReleaseComObject(selection); }
         }
@@ -157,7 +162,7 @@ namespace Win10ExplorerKit.App.Hashing
                 if (System.Windows.Application.Current != null)
                     foreach (var window in System.Windows.Application.Current.Windows.Cast<System.Windows.Window>().ToArray()) window.Close();
                 if (_cookie != 0) { HashComNative.CoRevokeClassObject(_cookie); _cookie = 0; }
-                RevokePermissions();
+                RevokeSelections();
                 if (_requests == 0) _dispatcher.BeginInvokeShutdown(DispatcherPriority.Background);
             }
         }
@@ -166,13 +171,13 @@ namespace Win10ExplorerKit.App.Hashing
         {
             _lifetime.Stop(); _cancel.Cancel(); _cancel.Dispose();
             if (_cookie != 0) { HashComNative.CoRevokeClassObject(_cookie); _cookie = 0; }
-            RevokePermissions();
+            RevokeSelections();
         }
-        /// <summary>Revokes all permission factories before the forwarding apartment exits</summary>
-        private void RevokePermissions()
+        /// <summary>Revokes selection factories before the forwarding apartment exits</summary>
+        private void RevokeSelections()
         {
-            foreach (uint cookie in _permissionCookies) HashComNative.CoRevokeClassObject(cookie);
-            _permissionCookies.Clear(); _permissionFactories.Clear();
+            foreach (uint cookie in _selectionCookies) HashComNative.CoRevokeClassObject(cookie);
+            _selectionCookies.Clear(); _selectionFactories.Clear();
         }
     }
 }
