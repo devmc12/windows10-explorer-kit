@@ -9,9 +9,12 @@
      <ColumnDefinition Width="*"/>
      <ColumnDefinition Width="Auto"/>
     </Grid.ColumnDefinitions>
-    <TextBlock Text="{Binding [folders.remember], Source={x:Static s:LocalizedText.Instance}}" ToolTipService.InitialShowDelay="300" ToolTipService.ShowDuration="15000" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0">
-     <TextBlock.ToolTip><ToolTip><TextBlock MaxWidth="340" TextWrapping="Wrap" Text="{Binding [folders.rememberHelp], Source={x:Static s:LocalizedText.Instance}}"/></ToolTip></TextBlock.ToolTip>
-    </TextBlock>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+     <TextBlock Text="{Binding [folders.remember], Source={x:Static s:LocalizedText.Instance}}" VerticalAlignment="Center"/>
+     <ui:SymbolIcon x:Name="RememberHelp" Symbol="Info20" Style="{StaticResource HelpIconStyle}" Margin="6,0,0,0" AutomationProperties.Name="{Binding [folders.rememberHelp], Source={x:Static s:LocalizedText.Instance}}">
+      <ui:SymbolIcon.ToolTip><ToolTip><TextBlock MaxWidth="340" TextWrapping="Wrap" Text="{Binding [folders.rememberHelp], Source={x:Static s:LocalizedText.Instance}}"/></ToolTip></ui:SymbolIcon.ToolTip>
+     </ui:SymbolIcon>
+    </StackPanel>
     <ui:ToggleSwitch Cursor="Hand" OnContent="" OffContent="" Grid.Column="1" IsChecked="{Binding RememberFolders}" VerticalAlignment="Center"/>
    </Grid>
    <ui:Button Cursor="Hand" Content="{Binding [folders.restore], Source={x:Static s:LocalizedText.Instance}}" Click="RestoreFolders" HorizontalAlignment="Left" Margin="{StaticResource SectionBottomMargin}"/>
