@@ -1,3 +1,4 @@
+// Manages per-user Explorer menus independently from login startup
 using System;
 using Microsoft.Win32;
 using Win10ExplorerKit.Windows.Startup;
@@ -63,6 +64,40 @@ namespace Win10ExplorerKit.Windows.Explorer
         }
 
         /// <summary>
+        /// Removes one installer-selected menu without changing other integrations or user preferences
+        /// </summary>
+        /// <param name="feature">Installer task name identifying the menu to remove</param>
+        /// <returns>Whether the task name is recognized</returns>
+        internal static bool UnregisterMenu(string feature)
+        {
+            switch (feature)
+            {
+                case "shell":
+                    RemoveCopyMenu();
+                    break;
+                case "hash":
+                    HashShellRegistration.Uninstall();
+                    break;
+                case "permissions":
+                    PermissionShellRegistration.Uninstall();
+                    break;
+                case "unlock":
+                    UnlockShellRegistration.Uninstall();
+                    break;
+                default:
+                    return false;
+            }
+            NativeMethods.SHChangeNotify(AssociationChanged, 0, IntPtr.Zero, IntPtr.Zero);
+            return true;
+        }
+
+        /// <summary>Removes only the owned copy-path verbs</summary>
+        private static void RemoveCopyMenu()
+        {
+            foreach (string path in MenuRoots) Registry.CurrentUser.DeleteSubKeyTree(path, false);
+        }
+
+        /// <summary>
         /// Removes owned verbs and login startup while retaining the language preference
         /// </summary>
         public static void Uninstall()
@@ -70,10 +105,7 @@ namespace Win10ExplorerKit.Windows.Explorer
             HashShellRegistration.Uninstall();
             PermissionShellRegistration.Uninstall();
             UnlockShellRegistration.Uninstall();
-            foreach (string path in MenuRoots)
-            {
-                Registry.CurrentUser.DeleteSubKeyTree(path, false);
-            }
+            RemoveCopyMenu();
             new StartupRegistration(AppPaths.ExecutablePath).SetEnabled(false);
             Registry.CurrentUser.DeleteSubKeyTree(@"Software\Win10ExplorerKit", false);
             NativeMethods.SHChangeNotify(AssociationChanged, 0, IntPtr.Zero, IntPtr.Zero);

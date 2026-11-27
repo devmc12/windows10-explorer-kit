@@ -110,6 +110,10 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Win10ExplorerKitHotkey"; Tasks: not startup; Flags: deletevalue uninsdeletevalue
 
 [Run]
+Filename: "{app}\Win10ExplorerKit.exe"; Parameters: "--unregister-menu shell"; Tasks: not shell; Flags: runhidden
+Filename: "{app}\Win10ExplorerKit.exe"; Parameters: "--unregister-menu hash"; Tasks: not hash; Flags: runhidden
+Filename: "{app}\Win10ExplorerKit.exe"; Parameters: "--unregister-menu permissions"; Tasks: not permissions; Flags: runhidden
+Filename: "{app}\Win10ExplorerKit.exe"; Parameters: "--unregister-menu unlock"; Tasks: not unlock; Flags: runhidden
 Filename: "{app}\Win10ExplorerKit.exe"; Parameters: "--initialize-language {code:ApplicationLanguage}"; Flags: runhidden
 Filename: "{app}\Win10ExplorerKit.exe"; Parameters: "--register-hash"; Tasks: hash; Flags: runhidden
 Filename: "{app}\Win10ExplorerKit.exe"; Parameters: "--register-permissions"; Tasks: permissions; Flags: runhidden

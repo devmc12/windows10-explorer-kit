@@ -45,6 +45,8 @@ namespace Win10ExplorerKit
                     return Features.Unlocking.UnlockService.RunWorker(unlockParent, args[2]);
                 if (args.Length == 3 && args[0] == "--unlock-probe" && int.TryParse(args[1], out int probeParent))
                     return Windows.Unlocking.UnlockProbe.Run(probeParent, args[2]);
+                if (args.Length >= 1 && args[0] == "--unregister-menu")
+                    return args.Length == 2 && ShellIntegration.UnregisterMenu(args[1]) ? 0 : 1;
                 if (Array.IndexOf(args, "--shutdown") >= 0) return StopHosts() ? 0 : 2;
                 if (Array.IndexOf(args, "--uninstall") >= 0)
                 {

@@ -11,6 +11,10 @@ All notable changes to Win10 Explorer Kit are documented here.
 - Normal unlocking to release file handles, and force unlocking to close occupying programs.
 - Check for updates in Settings and open the latest release page when a newer version is available.
 
+### Fixed
+
+- Fixed Explorer context menu entries remaining after they were deselected during an upgrade.
+
 ## [2.1.0] - 2026-11-26
 
 ### Added
