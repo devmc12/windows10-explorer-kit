@@ -16,7 +16,7 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <TextBlock Text="{Binding [hash.title], Source={x:Static s:LocalizedText.Instance}}" Style="{StaticResource PageTitle}"/>
   <Grid Grid.Row="1" Margin="{StaticResource SectionBottomMargin}">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition Width="104"/><ColumnDefinition Width="104"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="148"/><ColumnDefinition Width="96"/><ColumnDefinition Width="104"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <TextBlock Text="{Binding [hash.algorithm], Source={x:Static s:LocalizedText.Instance}}" Margin="0,0,0,6"/>
    <TextBlock Grid.Column="1" Text="{Binding [hash.parallelism], Source={x:Static s:LocalizedText.Instance}}" Margin="0,0,0,6"/>
