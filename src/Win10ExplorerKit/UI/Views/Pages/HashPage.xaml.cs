@@ -1,9 +1,12 @@
+// Connects hashing inputs and result-copy actions to the shared page model
+using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Win32;
+using Win10ExplorerKit.UI.Services;
 using Win10ExplorerKit.UI.ViewModels;
 namespace Win10ExplorerKit.UI.Views.Pages
 {
@@ -18,6 +21,17 @@ namespace Win10ExplorerKit.UI.Views.Pages
         {
             var picker = new OpenFileDialog { Multiselect = true, CheckFileExists = true };
             if (picker.ShowDialog(Window.GetWindow(this)) == true) _model.AddPaths(picker.FileNames);
+        }
+        /// <summary>Queues selected folders through the same depth-aware hashing pipeline as drag-and-drop</summary>
+        /// <param name="sender">Folder button</param><param name="args">Click event</param>
+        private void AddFolders(object sender, RoutedEventArgs args)
+        {
+            try { _model.AddPaths(FolderPicker.Show(Window.GetWindow(this))); }
+            catch (Exception error)
+            {
+                AppLogger.Write("Hash folder picker failed", error);
+                ((MainWindow)Window.GetWindow(this)).Notify(TranslationService.T("error.operation"));
+            }
         }
         /// <summary>Offers copy semantics only for filesystem drops</summary><param name="sender">Drop surface</param><param name="args">Drag data</param>
         private void DragOverFiles(object sender, DragEventArgs args)
@@ -41,16 +55,26 @@ namespace Win10ExplorerKit.UI.Views.Pages
                 text.Foreground, VisualTreeHelper.GetDpi(text).PixelsPerDip);
             args.Handled = formatted.WidthIncludingTrailingWhitespace <= text.ActualWidth;
         }
+        /// <summary>Prevents pointer presses from activating a result row while preserving release-to-copy</summary>
+        /// <param name="sender">Result cell</param><param name="args">Pointer input</param>
+        private void IgnoreResultClick(object sender, MouseButtonEventArgs args) => args.Handled = true;
+        /// <summary>Keeps result rows unselected while retaining the current cell for keyboard navigation</summary>
+        /// <param name="sender">Results table</param><param name="args">Selection change</param>
+        private void ClearResultSelection(object sender, SelectionChangedEventArgs args)
+        {
+            var table = (DataGrid)sender;
+            if (table.SelectedItems.Count > 0) table.UnselectAll();
+        }
         /// <summary>Copies a completed hash from any point inside its cell</summary><param name="sender">Hash cell</param><param name="args">Pointer event</param>
         private async void CopyValue(object sender, MouseButtonEventArgs args)
         {
             if (((FrameworkElement)sender).DataContext is HashRowViewModel row && row.CanCopy) { args.Handled = true; await _model.CopyAsync(row); }
         }
-        /// <summary>Supports keyboard copying of the selected result</summary><param name="sender">Results table</param><param name="args">Key event</param>
+        /// <summary>Supports keyboard copying of the current result without row selection</summary><param name="sender">Results table</param><param name="args">Key event</param>
         private async void CopyKey(object sender, KeyEventArgs args)
         {
             if ((args.Key == Key.C && Keyboard.Modifiers == ModifierKeys.Control) || (args.Key == Key.Enter && Results.CurrentColumn == HashValueColumn))
-            { args.Handled = true; if (Results.SelectedItem is HashRowViewModel row) await _model.CopyAsync(row); }
+            { args.Handled = true; if (Results.CurrentItem is HashRowViewModel row) await _model.CopyAsync(row); }
         }
         /// <summary>Starts a new algorithm round</summary><param name="sender">Selector</param><param name="args">Selection event</param>
         private async void AlgorithmChanged(object sender, SelectionChangedEventArgs args)

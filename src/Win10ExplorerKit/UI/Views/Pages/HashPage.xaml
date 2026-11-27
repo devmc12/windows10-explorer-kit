@@ -1,6 +1,10 @@
+<!-- Presents hash inputs and results using shared Fluent controls -->
 <Page x:Class="Win10ExplorerKit.UI.Views.Pages.HashPage" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml" xmlns:s="clr-namespace:Win10ExplorerKit.UI.Services" ScrollViewer.CanContentScroll="False" AllowDrop="True" DragOver="DragOverFiles" Drop="DropFiles" Background="Transparent">
  <Page.Resources>
-  <Style x:Key="HashValueCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource DefaultDataGridCellStyle}">
+  <Style x:Key="HashCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource DefaultDataGridCellStyle}">
+   <EventSetter Event="PreviewMouseLeftButtonDown" Handler="IgnoreResultClick"/>
+  </Style>
+  <Style x:Key="HashValueCellStyle" TargetType="DataGridCell" BasedOn="{StaticResource HashCellStyle}">
    <Setter Property="Cursor" Value="{Binding CanCopy, Converter={StaticResource HashCursorConverter}}"/>
    <Setter Property="ToolTip" Value="{Binding [hash.clickToCopy], Source={x:Static s:LocalizedText.Instance}}"/>
    <Setter Property="ToolTipService.IsEnabled" Value="{Binding CanCopy}"/>
@@ -12,7 +16,7 @@
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
   <TextBlock Text="{Binding [hash.title], Source={x:Static s:LocalizedText.Instance}}" Style="{StaticResource PageTitle}"/>
   <Grid Grid.Row="1" Margin="{StaticResource SectionBottomMargin}">
-   <Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition Width="104"/><ColumnDefinition Width="112"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="156"/><ColumnDefinition Width="104"/><ColumnDefinition Width="104"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <TextBlock Text="{Binding [hash.algorithm], Source={x:Static s:LocalizedText.Instance}}" Margin="0,0,0,6"/>
    <TextBlock Grid.Column="1" Text="{Binding [hash.parallelism], Source={x:Static s:LocalizedText.Instance}}" Margin="0,0,0,6"/>
@@ -22,10 +26,13 @@
    <ComboBox Cursor="Hand" x:Name="FolderDepth" Grid.Row="1" Grid.Column="2" Width="96" VerticalAlignment="Center" HorizontalAlignment="Left" ItemsSource="{Binding FolderDepthOptions}" SelectedItem="{Binding FolderDepth, Mode=OneWay}" IsEnabled="{Binding CanChangeParallelism}" SelectionChanged="FolderDepthChanged">
     <ComboBox.ItemTemplate><DataTemplate><TextBlock><TextBlock.Text><MultiBinding Converter="{StaticResource FolderDepthConverter}"><Binding/><Binding Path="[hash.allDepths]" Source="{x:Static s:LocalizedText.Instance}"/></MultiBinding></TextBlock.Text></TextBlock></DataTemplate></ComboBox.ItemTemplate>
    </ComboBox>
-   <ui:Button Cursor="Hand" x:Name="AddFilesButton" Grid.Row="1" Grid.Column="3" VerticalAlignment="Center" Content="{Binding [hash.addFiles], Source={x:Static s:LocalizedText.Instance}}" Click="AddFiles" Appearance="Primary"/>
+   <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+    <ui:Button Cursor="Hand" x:Name="AddFilesButton" Content="{Binding [hash.addFiles], Source={x:Static s:LocalizedText.Instance}}" Click="AddFiles" Appearance="Primary"/>
+    <ui:Button Cursor="Hand" Content="{Binding [hash.selectFolders], Source={x:Static s:LocalizedText.Instance}}" Click="AddFolders" Margin="8,0,0,0"/>
+   </StackPanel>
   </Grid>
   <Grid Grid.Row="2">
-  <DataGrid x:Name="Results" Style="{StaticResource KitTableStyle}" ItemsSource="{Binding Rows}" SelectionMode="Single" PreviewKeyDown="CopyKey">
+  <DataGrid x:Name="Results" Style="{StaticResource KitTableStyle}" ItemsSource="{Binding Rows}" CellStyle="{StaticResource HashCellStyle}" SelectionMode="Single" SelectionChanged="ClearResultSelection" PreviewKeyDown="CopyKey">
    <DataGrid.Columns>
     <DataGridTemplateColumn Width="200" MinWidth="120">
      <DataGridTemplateColumn.Header><TextBlock Text="{Binding [hash.file], Source={x:Static s:LocalizedText.Instance}}"/></DataGridTemplateColumn.Header>
