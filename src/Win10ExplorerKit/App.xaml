@@ -224,7 +224,7 @@
     <Setter Property="ToolTipService.ShowDuration" Value="30000"/>
    </Style>
    <Style x:Key="PageTitle" TargetType="TextBlock"><Setter Property="FontSize" Value="24"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="Margin" Value="{StaticResource SectionBottomMargin}"/></Style>
-   <Style x:Key="SettingRow" TargetType="Grid"><Setter Property="MinHeight" Value="60"/><Setter Property="Margin" Value="0,0,0,8"/></Style>
+   <Style x:Key="SettingRow" TargetType="Grid"><Setter Property="MinHeight" Value="48"/><Setter Property="Margin" Value="0,0,0,4"/></Style>
   </ResourceDictionary>
  </Application.Resources>
 </Application>

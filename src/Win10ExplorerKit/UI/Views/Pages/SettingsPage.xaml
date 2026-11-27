@@ -39,7 +39,7 @@
      </ComboBox.ItemTemplate>
     </ComboBox>
    </Grid>
-   <Separator Margin="0,8"/>
+   <Separator Margin="0,4"/>
    <Grid Style="{StaticResource SettingRow}">
     <Grid.ColumnDefinitions>
      <ColumnDefinition Width="*"/>
@@ -56,9 +56,9 @@
     <TextBlock Text="{Binding [settings.startAtLogin], Source={x:Static s:LocalizedText.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
     <ui:ToggleSwitch Cursor="Hand" OnContent="" OffContent="" Grid.Column="1" IsChecked="{Binding StartAtLogin}" VerticalAlignment="Center"/>
    </Grid>
-   <Separator Margin="0,8,0,16"/>
+   <Separator Margin="0,4,0,8"/>
    <ui:Button Cursor="Hand" Content="{Binding [settings.openLogs], Source={x:Static s:LocalizedText.Instance}}" Click="OpenLogs" HorizontalAlignment="Left"/>
-   <Grid Margin="{StaticResource SectionTopMargin}">
+   <Grid Margin="0,8,0,0">
     <Grid.ColumnDefinitions>
      <ColumnDefinition Width="*"/>
      <ColumnDefinition Width="Auto"/>

@@ -23,7 +23,7 @@
    <TextBox Text="{Binding FixedText, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" MinHeight="140" MaxHeight="260" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"/>
    <StackPanel Orientation="Horizontal" Margin="{StaticResource SectionTopMargin}">
     <ui:Button Cursor="Hand" Content="{Binding [settings.save], Source={x:Static s:LocalizedText.Instance}}" Click="SaveFolders" Appearance="Primary"/>
-    <ui:Button Cursor="Hand" Content="{Binding [folders.openFixed], Source={x:Static s:LocalizedText.Instance}}" Click="OpenFixed" Margin="12,0,0,0"/>
+    <ui:Button Cursor="Hand" Content="{Binding [folders.openFixed], Source={x:Static s:LocalizedText.Instance}}" Click="OpenFixed" Margin="8,0,0,0"/>
    </StackPanel>
   </StackPanel>
  </ScrollViewer>
