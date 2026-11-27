@@ -1,3 +1,4 @@
+// Shared settings bindings, persistence and user-initiated utility actions
 using System;
 using System.Diagnostics;
 using System.Linq;
@@ -36,12 +37,14 @@ namespace Win10ExplorerKit.UI.ViewModels
             }
         }
         public string FixedText { get => _fixedText; set { _fixedText = value; Changed(); } }
-        public string Version => ProductInfo.Name + " " + typeof(SettingsViewModel).Assembly.GetName().Version.ToString(3);
+        public string Version => ProductInfo.Name + " " + ProductInfo.FileVersion;
+        public UpdateViewModel Updates { get; }
         /// <summary>Shares immediate preferences and a separately committed folder editor</summary>
         /// <param name="settings">Persistent configuration</param><param name="folders">Folder commands</param><param name="notify">User feedback</param>
         internal SettingsViewModel(SettingsService settings, FolderRecoveryService folders, Action<string> notify)
         {
             _settings = settings; _folders = folders; _notify = notify;
+            Updates = new UpdateViewModel(notify);
             _fixedText = string.Join(Environment.NewLine, settings.FixedFolders);
             settings.Changed += Reload;
             _startupRead = LoadStartupAsync();
@@ -131,8 +134,13 @@ namespace Win10ExplorerKit.UI.ViewModels
         }
         /// <summary>Finishes queued preference writes before a normal application exit</summary>
         /// <returns>Completion of pending saves</returns>
-        internal Task FlushAsync() { _stopping = true; return Task.WhenAll(_saving, _logs, _startupRead); }
+        internal Task FlushAsync()
+        {
+            _stopping = true;
+            Updates.Stop();
+            return Task.WhenAll(_saving, _logs, _startupRead, Updates.Completion);
+        }
         /// <summary>Releases the shared settings subscription</summary>
-        public void Dispose() { _disposed = true; _settings.Changed -= Reload; }
+        public void Dispose() { _disposed = true; Updates.Dispose(); _settings.Changed -= Reload; }
     }
 }

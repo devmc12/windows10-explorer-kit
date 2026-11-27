@@ -165,6 +165,7 @@ namespace Win10ExplorerKit.App
         private async Task StopAsync()
         {
             if (_stopping) return; _stopping = true;
+            _preferences.Updates.Stop();
             _permissions.Stop();
             _unlock.Stop();
             _hotkey?.Dispose(); _tray?.Dispose();

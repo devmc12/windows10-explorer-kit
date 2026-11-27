@@ -58,7 +58,27 @@
    </Grid>
    <Separator Margin="0,8,0,16"/>
    <ui:Button Cursor="Hand" Content="{Binding [settings.openLogs], Source={x:Static s:LocalizedText.Instance}}" Click="OpenLogs" HorizontalAlignment="Left"/>
-   <TextBlock Text="{Binding Version}" Margin="{StaticResource SectionTopMargin}" Opacity="0.65"/>
+   <Grid Margin="{StaticResource SectionTopMargin}">
+    <Grid.ColumnDefinitions>
+     <ColumnDefinition Width="*"/>
+     <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+    <TextBlock Text="{Binding Version}" Opacity="0.65" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
+    <ui:Button Grid.Column="1" Cursor="Hand" Click="CheckForUpdates" IsEnabled="{Binding Updates.CanCheck}" VerticalAlignment="Center">
+     <TextBlock>
+      <TextBlock.Style>
+       <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+        <Setter Property="Text" Value="{Binding [updates.check], Source={x:Static s:LocalizedText.Instance}}"/>
+        <Style.Triggers>
+         <DataTrigger Binding="{Binding Updates.IsChecking}" Value="True">
+          <Setter Property="Text" Value="{Binding [updates.checking], Source={x:Static s:LocalizedText.Instance}}"/>
+         </DataTrigger>
+        </Style.Triggers>
+       </Style>
+      </TextBlock.Style>
+     </TextBlock>
+    </ui:Button>
+   </Grid>
   </StackPanel>
  </ScrollViewer>
  </Border>

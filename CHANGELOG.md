@@ -9,6 +9,7 @@ All notable changes to Win10 Explorer Kit are documented here.
 - File and folder unlocking from Explorer or by drag-and-drop, with multi-selection support.
 - View occupying programs and their file paths.
 - Normal unlocking to release file handles, and force unlocking to close occupying programs.
+- Check for updates in Settings and open the latest release page when a newer version is available.
 
 ## [2.1.0] - 2026-11-26
 
