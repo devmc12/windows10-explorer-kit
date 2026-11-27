@@ -1,3 +1,4 @@
+// Checks owned runtime-data cleanup and preservation of unrelated files
 using System;
 using System.IO;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -25,6 +26,38 @@ namespace Win10ExplorerKit.Tests.App
             Assert.IsFalse(File.Exists(Path.Combine(root, "logs", "application.log")));
             Assert.IsTrue(File.Exists(Path.Combine(root, "future-setting.json")));
             Assert.IsTrue(File.Exists(Path.Combine(root, "logs", "notes.log")));
+        }
+
+        /// <summary>Removes interrupted configuration writes without requiring a log directory or touching lookalikes</summary>
+        [TestMethod]
+        public void RemovesOnlyExactConfigurationTemporaryFilesAtTheTopLevel()
+        {
+            string root = Path.Combine(Path.GetTempPath(), "Win10ExplorerKit.Tests", Guid.NewGuid().ToString("N"));
+            string id = Guid.NewGuid().ToString("N");
+            string[] owned = { "Config.ini." + id + ".tmp", "CONFIG.INI." + Guid.NewGuid().ToString("N").ToUpperInvariant() + ".TMP" };
+            string[] unrelated = {
+                "Config.ini.tmp", "Config.ini.backup.tmp", "Config." + id + ".tmp",
+                "Other.ini." + id + ".tmp", "Config.ini." + Guid.NewGuid().ToString("D") + ".tmp",
+                "Config.ini." + id.Substring(1) + ".tmp", "Config.ini." + id + "a.tmp",
+                "Config.ini." + new string('z', 32) + ".tmp", "Config.ini." + id + ".tmp.bak"
+            };
+            Directory.CreateDirectory(Path.Combine(root, "nested"));
+            try
+            {
+                foreach (string name in owned) File.WriteAllText(Path.Combine(root, name), "partial user configuration");
+                foreach (string name in unrelated) File.WriteAllText(Path.Combine(root, name), "keep");
+                string nested = Path.Combine(root, "nested", owned[0]);
+                File.WriteAllText(nested, "keep nested data");
+                string directory = Path.Combine(root, "Config.ini." + Guid.NewGuid().ToString("N") + ".tmp");
+                Directory.CreateDirectory(directory);
+                DataCleanup.Clean(root);
+                DataCleanup.Clean(root);
+                foreach (string name in owned) Assert.IsFalse(File.Exists(Path.Combine(root, name)), name);
+                foreach (string name in unrelated) Assert.AreEqual("keep", File.ReadAllText(Path.Combine(root, name)), name);
+                Assert.AreEqual("keep nested data", File.ReadAllText(nested));
+                Assert.IsTrue(Directory.Exists(directory));
+            }
+            finally { Directory.Delete(root, true); }
         }
 
         /// <summary>
