@@ -31,10 +31,12 @@ namespace Win10ExplorerKit.Windows.Explorer
         }
 
         /// <summary>Updates only an installed unlock menu when the language changes</summary>
-        internal static void RefreshLabels()
+        /// <param name="labels">Shared snapshot, or saved preferences for a standalone registration</param>
+        internal static void RefreshLabels(ShellMenuLabels labels = null)
         {
+            labels = labels ?? ShellMenuLabels.Read(SettingsService.FilePath);
             foreach (string root in Roots)
-            using (var key = Registry.CurrentUser.OpenSubKey(root, true)) key?.SetValue("MUIVerb", TranslationService.T("unlock.menu"));
+            using (var key = Registry.CurrentUser.OpenSubKey(root, true)) key?.SetValue("MUIVerb", labels.Unlock);
         }
 
         /// <summary>Removes only this feature's verb and COM registration</summary>

@@ -45,16 +45,19 @@ namespace Win10ExplorerKit.Windows.Explorer
         }
 
         /// <summary>Refreshes only already-installed permission menu labels</summary>
-        internal static void RefreshLabels()
+        /// <param name="labels">Shared snapshot, or saved preferences for a standalone registration</param>
+        internal static void RefreshLabels(ShellMenuLabels labels = null)
         {
+            labels = labels ?? ShellMenuLabels.Read(SettingsService.FilePath);
+            string[] operations = { labels.DenyPermissions, labels.AllowPermissions, labels.ManagePermissions };
             foreach (string root in Roots)
             using (var parent = Registry.CurrentUser.OpenSubKey(root, true))
             {
                 if (parent == null) continue;
-                parent.SetValue("MUIVerb", TranslationService.T("permissions.title"));
+                parent.SetValue("MUIVerb", labels.Permissions);
                 for (int index = 0; index < Operations.Length; index++)
                 using (var verb = parent.OpenSubKey("shell\\" + index + Operations[index], true))
-                    verb?.SetValue("MUIVerb", TranslationService.T("permissions." + Operations[index]));
+                    verb?.SetValue("MUIVerb", operations[index]);
             }
         }
 

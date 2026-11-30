@@ -5,6 +5,7 @@ using Microsoft.Win32;
 using System.Web.Script.Serialization;
 using System.Threading.Tasks;
 using Win10ExplorerKit.Features.FileHash;
+using Win10ExplorerKit.Windows.Hotkeys;
 
 namespace Win10ExplorerKit.Configuration
 {
@@ -25,6 +26,9 @@ namespace Win10ExplorerKit.Configuration
         public string Theme { get; private set; }
         // Persistent output format shared by hotkey and shell commands
         public bool QuotePaths { get; private set; }
+        public bool CopyEnabled { get; private set; }
+        public bool CopyHotkeyEnabled { get; private set; }
+        public string CopyHotkey { get; private set; }
         public bool RememberFolders { get; private set; }
         public string[] FixedFolders { get; private set; }
         public string HashAlgorithm { get; private set; }
@@ -85,6 +89,10 @@ namespace Win10ExplorerKit.Configuration
             string theme = current.Get("General", "Theme", "System");
             Theme = theme == "Light" || theme == "Dark" ? theme : "System";
             QuotePaths = current.GetBoolean("Copy", "QuotePaths", true);
+            CopyEnabled = current.GetBoolean("Copy", "Enabled", true);
+            CopyHotkeyEnabled = current.GetBoolean("Copy", "HotkeyEnabled", true);
+            CopyHotkey = HotkeyChord.TryParse(current.Get("Copy", "Hotkey", HotkeyChord.Default), out var shortcut)
+                ? shortcut.Text : HotkeyChord.Default;
             RememberFolders = current.GetBoolean("Folders", "Remember", false);
             try { FixedFolders = FolderPaths.Distinct(new JavaScriptSerializer().Deserialize<string[]>(
                 current.Get("Folders", "Fixed", "[]"))); }
@@ -189,6 +197,27 @@ namespace Win10ExplorerKit.Configuration
         {
             await UpdateAsync(doc => doc.Set("Copy", "QuotePaths", quotePaths ? "true" : "false"), background);
             QuotePaths = quotePaths;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+
+        /// <summary>Persists independent copy controls without overwriting unrelated settings</summary>
+        /// <param name="enabled">Optional feature toggle</param>
+        /// <param name="hotkeyEnabled">Optional shortcut toggle</param>
+        /// <param name="hotkey">Optional validated combination</param>
+        /// <returns>Completion after persistence and preference publication</returns>
+        internal async Task SetCopyOptionsAsync(bool? enabled = null, bool? hotkeyEnabled = null, string hotkey = null)
+        {
+            HotkeyChord chord = null;
+            if (hotkey != null && !HotkeyChord.TryParse(hotkey, out chord)) throw new ArgumentException("Invalid shortcut");
+            await UpdateAsync(doc =>
+            {
+                if (enabled.HasValue) doc.Set("Copy", "Enabled", enabled.Value ? "true" : "false");
+                if (hotkeyEnabled.HasValue) doc.Set("Copy", "HotkeyEnabled", hotkeyEnabled.Value ? "true" : "false");
+                if (chord != null) doc.Set("Copy", "Hotkey", chord.Text);
+            }, true);
+            if (enabled.HasValue) CopyEnabled = enabled.Value;
+            if (hotkeyEnabled.HasValue) CopyHotkeyEnabled = hotkeyEnabled.Value;
+            if (chord != null) CopyHotkey = chord.Text;
             Changed?.Invoke(this, EventArgs.Empty);
         }
 

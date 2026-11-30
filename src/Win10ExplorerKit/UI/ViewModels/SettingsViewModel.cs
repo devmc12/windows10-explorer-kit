@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Win10ExplorerKit.Windows.Startup;
+using Win10ExplorerKit.Windows.Hotkeys;
 namespace Win10ExplorerKit.UI.ViewModels
 {
     internal sealed class SettingsViewModel : ObservableObject, IDisposable
@@ -26,6 +27,24 @@ namespace Win10ExplorerKit.UI.ViewModels
         public string Language { get => _settings.Language; set { if (value != null && (value != Language || !_saving.IsCompleted)) Save(() => _settings.SetLanguageAsync(value)); } }
         public string Theme { get => _settings.Theme; set { if (value != null && (value != Theme || !_saving.IsCompleted)) Save(() => _settings.SetThemeAsync(value)); } }
         public bool QuotePaths { get => _settings.QuotePaths; set { if (value != QuotePaths || !_saving.IsCompleted) Save(() => _settings.SetQuotePathsAsync(value)); } }
+        internal Func<string, string> CheckShortcut { get; set; }
+        private string _hotkeyError;
+        public string HotkeyError => _hotkeyError == null ? "" : TranslationService.T(_hotkeyError);
+        public string CopyHotkey => _settings.CopyHotkey;
+        public bool CopyEnabled
+        {
+            get => _settings.CopyEnabled;
+            set { if (value != CopyEnabled || !_saving.IsCompleted) Save(() => ShellIntegration.SetCopyEnabledAsync(_settings, value)); }
+        }
+        public bool CopyHotkeyEnabled
+        {
+            get => _settings.CopyHotkeyEnabled;
+            set { if (value != CopyHotkeyEnabled || !_saving.IsCompleted) Save(async () =>
+            {
+                if (value && !ValidateHotkey(CopyHotkey)) return;
+                await _settings.SetCopyOptionsAsync(hotkeyEnabled: value);
+            }); }
+        }
         public bool RememberFolders { get => _settings.RememberFolders; set { if (value != RememberFolders || !_saving.IsCompleted) Save(() => SaveFoldersAsync(value, _settings.FixedFolders)); } }
         public bool StartAtLogin
         {
@@ -85,6 +104,25 @@ namespace Win10ExplorerKit.UI.ViewModels
         /// <summary>Suppresses late UI feedback after application shutdown starts</summary>
         /// <param name="key">Localized feedback key</param>
         private void Report(string key) { if (!_disposed && !_stopping) _notify(TranslationService.T(key)); }
+        /// <summary>Validates a proposed shortcut and exposes errors next to the editor</summary>
+        /// <param name="text">Proposed chord</param><returns>Whether it is currently usable</returns>
+        private bool ValidateHotkey(string text)
+        {
+            _hotkeyError = !HotkeyChord.TryParse(text, out _) ? "copy.hotkeyInvalid" : CheckShortcut?.Invoke(text);
+            Changed(nameof(HotkeyError));
+            return _hotkeyError == null;
+        }
+        /// <summary>Queues a validated shortcut update without losing the previous setting on failure</summary>
+        /// <param name="text">Captured key combination</param>
+        internal void SetCopyHotkey(string text)
+        {
+            Save(async () =>
+            {
+                if (!ValidateHotkey(text)) return;
+                await _settings.SetCopyOptionsAsync(hotkey: text);
+                Report("settings.saved");
+            });
+        }
         /// <summary>Persists folder preferences without changing language or copy settings</summary>
         /// <param name="remember">Automatic recording flag</param><param name="paths">Fixed folders</param>
         /// <returns>Completion after persistence and notifications</returns>

@@ -7,6 +7,19 @@ namespace Win10ExplorerKit.Tests.Localization
     [TestClass]
     public class LocalizationTests
     {
+        /// <summary>Uses explicit locale fallback and formatting without replacing the UI language</summary>
+        [TestMethod]
+        public void ExplicitLocalePreservesSelectedLanguage()
+        {
+            TranslationService.UseLanguage("zh-CN");
+            string current = TranslationService.T("settings.title");
+            Assert.AreEqual("Paramètres FR", TranslationService.TForLanguage("fr", "tray.settings"));
+            Assert.AreEqual("E&xit", TranslationService.TForLanguage("fr", "tray.exit"));
+            Assert.AreEqual("Setup failed: detail", TranslationService.TForLanguage("fr", "error.setup", "detail"));
+            Assert.AreEqual("[missing]", TranslationService.TForLanguage("fr", "missing"));
+            Assert.AreEqual(current, TranslationService.T("settings.title"));
+        }
+
         /// <summary>
         /// Checks native labels, fallback, missing keys and malformed format handling
         /// </summary>

@@ -16,6 +16,8 @@ namespace Win10ExplorerKit.App
     {
         // Bound graceful worker shutdown below the installer's five-second host wait
         private const int ShutdownTimeoutMilliseconds = 3500;
+        // Minimum seconds between reminders from successive shell copy requests
+        private const int ShortcutReminderIntervalSeconds = 2;
         private readonly SettingsService _settings;
         private readonly SingleInstance _instance;
         private readonly bool _hidden;
@@ -41,6 +43,8 @@ namespace Win10ExplorerKit.App
         private Task _labelRefresh = Task.CompletedTask;
         private string _displayLanguage;
         private string _displayTheme;
+        private string _displayShortcut;
+        private DateTime _shortcutNotice;
         /// <summary>Configures a dispatcher-owned host independently of visible windows</summary>
         /// <param name="settings">Persistent preferences</param><param name="instance">Session ownership</param><param name="hidden">Login startup mode</param><param name="page">Initial page</param><param name="plain">Legacy unquoted-path override</param>
         internal DesktopApplication(SettingsService settings, SingleInstance instance, bool hidden, string page, bool plain)
@@ -55,6 +59,7 @@ namespace Win10ExplorerKit.App
         {
             base.OnStartup(args); ApplyTheme();
             _displayLanguage = _settings.Language; _displayTheme = _settings.Theme;
+            _displayShortcut = _settings.CopyHotkey;
             _folders = new FolderRecoveryService(_settings);
             _hash = new HashViewModel(_settings, Notify);
             _permissions = new PermissionViewModel(Notify);
@@ -76,8 +81,9 @@ namespace Win10ExplorerKit.App
             _preferences = new SettingsViewModel(_settings, _folders, Notify);
             _tray = new TrayController(_settings, _preferences, Open, async () => await StopAsync());
             _copy = new ExplorerCopyService(Notify);
-            _hotkey = new ExplorerHotkeyService(window => { _ = _copy.CopyAsync(window, _plain || !_settings.QuotePaths); },
-                () => Notify(TranslationService.T("error.hotkey")));
+            _hotkey = new ExplorerHotkeyService(_settings, window => { _ = _copy.CopyAsync(window, _plain || !_settings.QuotePaths); },
+                () => Notify(TranslationService.T("error.hotkey", _settings.CopyHotkey)), () => NotifyShortcutDisabled(false));
+            _preferences.CheckShortcut = _hotkey.CheckShortcut;
             _channel = new ActivationChannel((request, token) => Dispatcher.InvokeAsync(() => Accept(request), DispatcherPriority.Background, token).Task);
             _settings.Changed += SettingsChanged;
             SystemEvents.UserPreferenceChanged += SystemChanged;
@@ -89,6 +95,11 @@ namespace Win10ExplorerKit.App
         /// <summary>Accepts activation only while the application owns the session</summary><param name="request">Validated IPC request</param><returns>Accepted epoch or minus one when canceled</returns>
         private int Accept(ActivationRequest request)
         {
+            if (request.Action == "copy-hotkey-disabled")
+            {
+                NotifyShortcutDisabled(true);
+                return 0;
+            }
             if (_stopping) return -1;
             if (request.Action.EndsWith("-unlock", StringComparison.Ordinal)) return _unlockInbox.Receive(request);
             if (request.Action.EndsWith("-permissions", StringComparison.Ordinal)) return _permissionInbox.Receive(request);
@@ -99,6 +110,14 @@ namespace Win10ExplorerKit.App
             }
             Open(request.Action == "begin-hash" ? "hash" : request.Action);
             return _hash.InputEpoch;
+        }
+        /// <summary>Shows disabled-shortcut guidance outside possibly obscured application windows</summary>
+        /// <param name="copied">Whether a shell invocation already copied paths</param>
+        private void NotifyShortcutDisabled(bool copied)
+        {
+            if (_stopping || !_settings.CopyEnabled || _settings.CopyHotkeyEnabled || DateTime.UtcNow < _shortcutNotice) return;
+            _shortcutNotice = DateTime.UtcNow.AddSeconds(ShortcutReminderIntervalSeconds);
+            _tray?.Notify(TranslationService.T(copied ? "copy.enableHint" : "copy.disabledHint", _settings.CopyHotkey));
         }
         /// <summary>Lazily creates the one visible navigation shell</summary><param name="page">Destination page</param>
         internal void Open(string page)
@@ -116,7 +135,9 @@ namespace Win10ExplorerKit.App
         private void Notify(string message)
         {
             if (_stopping) return;
-            if (_window?.IsVisible == true) _window.Notify(message); else _tray?.Notify(message);
+            if (_window?.IsVisible == true && _window.IsActive && _window.WindowState != WindowState.Minimized)
+                _window.Notify(message);
+            else _tray?.Notify(message);
         }
         /// <summary>Refreshes themes and localized bindings after committed changes</summary><param name="sender">Settings service</param><param name="args">Changed event</param>
         private void SettingsChanged(object sender, EventArgs args)
@@ -128,6 +149,7 @@ namespace Win10ExplorerKit.App
                 LocalizedText.Instance.Refresh(); _hash.RefreshLanguage(); _permissions.RefreshLanguage(); _unlock.RefreshLanguage(); RefreshShellLabels();
             }
             if (_displayTheme != _settings.Theme) { _displayTheme = _settings.Theme; ApplyTheme(); }
+            if (_displayShortcut != _settings.CopyHotkey) { _displayShortcut = _settings.CopyHotkey; RefreshShellLabels(); }
         }
         /// <summary>Coalesces registry and shell notifications without making settings changes wait for Explorer</summary>
         private async void RefreshShellLabels()
@@ -168,17 +190,21 @@ namespace Win10ExplorerKit.App
             _preferences.Updates.Stop();
             _permissions.Stop();
             _unlock.Stop();
-            _hotkey?.Dispose(); _tray?.Dispose();
+            _hotkey?.Stop(); _tray?.Dispose();
+            Task preferences = _preferences.FlushAsync();
             _copy?.Dispose();
             _folders?.Dispose();
             _shutdown.Stop(); _channel?.Dispose();
             try
             {
-                // Permission writes must finish before releasing installer ownership, even if a native call stalls
-                // The installer times out and reports busy instead of replacing files during an ACL write
-                await Task.WhenAll(_permissions.Completion, _unlock.Completion);
-                Task cleanup = Task.WhenAll(_preferences.FlushAsync(), _hash.CloseAsync(), _folders.Completion,
-                    _copy.Completion, _channel.Completion, _labelRefresh);
+                // Finish writes and preference validation before releasing handles or installer ownership
+                // The installer reports busy if this work exceeds its shutdown deadline
+                await Task.WhenAll(_permissions.Completion, _unlock.Completion, preferences);
+                _hotkey?.Dispose();
+                try { await ShellIntegration.CompleteLabelsAsync(preferences, _labelRefresh); }
+                catch (Exception ex) { AppLogger.Write("Final shell labels update failed", ex); }
+                Task cleanup = Task.WhenAll(_hash.CloseAsync(), _folders.Completion,
+                    _copy.Completion, _channel.Completion);
                 if (await Task.WhenAny(cleanup, Task.Delay(ShutdownTimeoutMilliseconds)) == cleanup) await cleanup;
                 else
                 {
@@ -189,6 +215,7 @@ namespace Win10ExplorerKit.App
             catch (Exception ex) { AppLogger.Write("Application shutdown cleanup failed", ex); }
             finally
             {
+                _hotkey?.Dispose();
                 try { if (_window != null) { _window.AllowClose = true; _window.Close(); } }
                 finally { Shutdown(); }
             }

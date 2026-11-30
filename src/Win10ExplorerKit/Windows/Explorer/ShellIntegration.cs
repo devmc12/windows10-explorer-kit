@@ -1,5 +1,6 @@
 // Manages per-user Explorer menus independently from login startup
 using System;
+using System.Threading.Tasks;
 using Microsoft.Win32;
 using Win10ExplorerKit.Windows.Startup;
 
@@ -15,18 +16,52 @@ namespace Win10ExplorerKit.Windows.Explorer
     };
         // Shell association-change event used after updating registered verbs
         private const uint AssociationChanged = 0x08000000;
+        private static readonly CopyMenuCoordinator CopyMenus = new CopyMenuCoordinator(SetCopyMenuEnabledCore, RefreshLabelsCore);
 
         /// <summary>
         /// Registers per-user verbs and login startup for the executable at its current path
         /// </summary>
         public static void Install()
         {
+            SetCopyMenuEnabled(ShellMenuLabels.Read(SettingsService.FilePath).CopyEnabled);
+            HashShellRegistration.Install();
+            PermissionShellRegistration.Install();
+            UnlockShellRegistration.Install();
+            new StartupRegistration(AppPaths.ExecutablePath).SetEnabled(true);
+            RefreshLabels();
+        }
+
+        /// <summary>Changes only the copy menu in response to an explicit feature toggle</summary>
+        /// <param name="enabled">Whether copy-path verbs should exist</param>
+        internal static void SetCopyMenuEnabled(bool enabled)
+            => CopyMenus.SetMenuEnabled(enabled);
+
+        /// <summary>Commits the copy feature without racing background menu refreshes</summary>
+        /// <param name="settings">Current preferences</param><param name="enabled">Requested feature state</param>
+        /// <returns>Completion after the menu and saved state agree</returns>
+        internal static Task SetCopyEnabledAsync(SettingsService settings, bool enabled)
+            => CopyMenus.SetEnabledAsync(settings, enabled);
+
+        /// <summary>Synchronizes menu labels with the final configuration before releasing application ownership</summary>
+        /// <param name="preferences">Queued settings writes</param><param name="pendingRefresh">Existing label refresh</param>
+        /// <returns>Completion after saved labels have been applied</returns>
+        internal static Task CompleteLabelsAsync(Task preferences, Task pendingRefresh)
+            => CopyMenus.CompleteAsync(preferences, pendingRefresh);
+
+        /// <summary>Changes copy verbs while the coordinator owns menu synchronization</summary>
+        /// <param name="enabled">Whether copy-path verbs should exist</param>
+        private static void SetCopyMenuEnabledCore(bool enabled)
+        {
+            if (!enabled) { RemoveCopyMenu(); NativeMethods.SHChangeNotify(AssociationChanged, 0, IntPtr.Zero, IntPtr.Zero); return; }
             string quotedExe = "\"" + AppPaths.ExecutablePath + "\"";
+            string label = ShellMenuLabels.Read(SettingsService.FilePath).CopyPaths;
             foreach (string path in MenuRoots)
             {
                 using (RegistryKey key = Registry.CurrentUser.CreateSubKey(path))
                 {
                     key.SetValue("Icon", quotedExe + ",0");
+                    key.SetValue("", label);
+                    key.SetValue("MUIVerb", label);
                     key.SetValue("MultiSelectModel", "Player");
                     using (RegistryKey command = key.CreateSubKey("command"))
                     {
@@ -35,29 +70,29 @@ namespace Win10ExplorerKit.Windows.Explorer
                     }
                 }
             }
-            HashShellRegistration.Install();
-            PermissionShellRegistration.Install();
-            UnlockShellRegistration.Install();
-            new StartupRegistration(AppPaths.ExecutablePath).SetEnabled(true);
-            RefreshLabels();
+            NativeMethods.SHChangeNotify(AssociationChanged, 0, IntPtr.Zero, IntPtr.Zero);
         }
 
         /// <summary>
         /// Updates only existing verbs so portable use does not silently install menus
         /// </summary>
-        public static void RefreshLabels()
+        public static void RefreshLabels() => CopyMenus.RefreshLabels();
+
+        /// <summary>Refreshes all existing menus from one snapshot within the copy-menu transaction boundary</summary>
+        private static void RefreshLabelsCore()
         {
-            HashShellRegistration.RefreshLabels();
-            PermissionShellRegistration.RefreshLabels();
-            UnlockShellRegistration.RefreshLabels();
-            string label = TranslationService.T("shell.copyPaths");
+            var labels = ShellMenuLabels.Read(SettingsService.FilePath);
+            HashShellRegistration.RefreshLabels(labels);
+            PermissionShellRegistration.RefreshLabels(labels);
+            UnlockShellRegistration.RefreshLabels(labels);
+            if (!labels.CopyEnabled) RemoveCopyMenu();
             foreach (string path in MenuRoots)
             {
                 using (RegistryKey key = Registry.CurrentUser.OpenSubKey(path, true))
                 {
                     if (key == null) continue;
-                    key.SetValue("", label);
-                    key.SetValue("MUIVerb", label);
+                    key.SetValue("", labels.CopyPaths);
+                    key.SetValue("MUIVerb", labels.CopyPaths);
                 }
             }
             NativeMethods.SHChangeNotify(AssociationChanged, 0, IntPtr.Zero, IntPtr.Zero);
@@ -73,7 +108,7 @@ namespace Win10ExplorerKit.Windows.Explorer
             switch (feature)
             {
                 case "shell":
-                    RemoveCopyMenu();
+                    SetCopyMenuEnabled(false);
                     break;
                 case "hash":
                     HashShellRegistration.Uninstall();
@@ -105,7 +140,7 @@ namespace Win10ExplorerKit.Windows.Explorer
             HashShellRegistration.Uninstall();
             PermissionShellRegistration.Uninstall();
             UnlockShellRegistration.Uninstall();
-            RemoveCopyMenu();
+            SetCopyMenuEnabled(false);
             new StartupRegistration(AppPaths.ExecutablePath).SetEnabled(false);
             Registry.CurrentUser.DeleteSubKeyTree(@"Software\Win10ExplorerKit", false);
             NativeMethods.SHChangeNotify(AssociationChanged, 0, IntPtr.Zero, IntPtr.Zero);

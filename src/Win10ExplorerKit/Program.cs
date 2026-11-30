@@ -13,6 +13,8 @@ namespace Win10ExplorerKit
     {
         // Maximum final log flush in milliseconds, kept below the installer shutdown deadline
         private const int LogFlushMilliseconds = 500;
+        // Bound optional post-copy reminders to two seconds
+        private const int ShortcutReminderMilliseconds = 2000;
         /// <summary>Flushes diagnostics before releasing host ownership without waiting indefinitely for storage</summary>
         private static void FlushDiagnostics()
         {
@@ -119,7 +121,12 @@ namespace Win10ExplorerKit
                     if (arg.StartsWith("--", StringComparison.Ordinal)) return 1;
                     paths.Add(arg);
                 }
-                if (paths.Count > 0) return CopyPathService.CopyFromShell(paths, plain) ? 0 : 2;
+                if (paths.Count > 0)
+                {
+                    if (!settings.CopyEnabled) return 0;
+                    return CopyPathService.CopyFromShell(paths, plain,
+                        settings.CopyHotkeyEnabled ? (Action)null : NotifyDisabledShortcut) ? 0 : 2;
+                }
                 if (Array.IndexOf(args, "--copy") >= 0) return 1;
                 using (var instance = new SingleInstance())
                 {
@@ -151,6 +158,16 @@ namespace Win10ExplorerKit
             finally
             {
                 if (!diagnosticsFlushed) FlushDiagnostics();
+            }
+        }
+        /// <summary>Sends a bounded post-copy reminder without reopening the main window</summary>
+        private static void NotifyDisabledShortcut()
+        {
+            using (var timeout = new CancellationTokenSource(ShortcutReminderMilliseconds))
+            {
+                try { ActivationChannel.SendAsync(new ActivationRequest { Action = "copy-hotkey-disabled" },
+                    true, timeout.Token).GetAwaiter().GetResult(); }
+                catch (Exception ex) { AppLogger.Write("Shortcut reminder unavailable", ex); }
             }
         }
     }

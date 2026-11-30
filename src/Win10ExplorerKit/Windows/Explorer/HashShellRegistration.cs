@@ -63,11 +63,13 @@ namespace Win10ExplorerKit.Windows.Explorer
         }
 
         /// <summary>Updates existing hash menu labels after language changes</summary>
-        internal static void RefreshLabels()
+        /// <param name="labels">Shared snapshot, or saved preferences for a standalone registration</param>
+        internal static void RefreshLabels(ShellMenuLabels labels = null)
         {
+            labels = labels ?? ShellMenuLabels.Read(SettingsService.FilePath);
             foreach (string path in MenuPaths)
             using (RegistryKey key = Registry.CurrentUser.OpenSubKey(path, true))
-                key?.SetValue("MUIVerb", TranslationService.T("hash.menu"));
+                key?.SetValue("MUIVerb", labels.Hash);
         }
 
         /// <summary>Removes only the hash verb and its owned COM activation class</summary>

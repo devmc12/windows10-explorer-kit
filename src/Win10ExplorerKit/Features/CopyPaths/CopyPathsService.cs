@@ -28,8 +28,21 @@ namespace Win10ExplorerKit.Features.CopyPaths
         /// </summary>
         /// <param name="inputPaths">Paths supplied by Explorer</param>
         /// <param name="plain">Whether to omit surrounding double quotes</param>
+        /// <param name="copied">Optional notification after this process writes the clipboard</param>
         /// <returns>True if the clipboard write or forwarding succeeded</returns>
-        public static bool CopyFromShell(IEnumerable<string> inputPaths, bool plain)
+        public static bool CopyFromShell(IEnumerable<string> inputPaths, bool plain, Action copied = null)
+        {
+            bool wroteClipboard = false;
+            bool result = CollectFromShell(inputPaths, plain, () => wroteClipboard = true);
+            if (result && wroteClipboard) copied?.Invoke();
+            return result;
+        }
+
+        /// <summary>Releases collection ownership before the caller performs post-copy notifications</summary>
+        /// <param name="inputPaths">Shell selection</param><param name="plain">Unquoted output</param>
+        /// <param name="copied">Records a successful local clipboard write</param>
+        /// <returns>Whether copying or forwarding succeeded</returns>
+        private static bool CollectFromShell(IEnumerable<string> inputPaths, bool plain, Action copied)
         {
             var paths = PathFormatter.NormalizeAndDeduplicate(inputPaths);
             if (paths.Count == 0)
@@ -40,7 +53,7 @@ namespace Win10ExplorerKit.Features.CopyPaths
             // If the shell passed all selected items in one invocation, copy immediately
             if (paths.Count > 1)
             {
-                return PutOnClipboard(paths, plain);
+                return CompleteCopy(paths, plain, copied);
             }
 
             bool createdNew;
@@ -53,7 +66,7 @@ namespace Win10ExplorerKit.Features.CopyPaths
                         return true;
                     }
 
-                    return PutOnClipboard(paths, plain);
+                    return CompleteCopy(paths, plain, copied);
                 }
 
                 // The owner waits briefly because Explorer can launch one process per item
@@ -102,7 +115,7 @@ namespace Win10ExplorerKit.Features.CopyPaths
                     }
                 }
 
-                bool result = PutOnClipboard(collected, plain);
+                bool result = CompleteCopy(collected, plain, copied);
                 try
                 {
                     mutex.ReleaseMutex();
@@ -115,6 +128,16 @@ namespace Win10ExplorerKit.Features.CopyPaths
 
                 return result;
             }
+        }
+
+        /// <summary>Notifies only the invocation that actually copied the aggregate</summary>
+        /// <param name="paths">Accepted paths</param><param name="plain">Unquoted output</param>
+        /// <param name="copied">Optional post-copy notification</param><returns>Clipboard write result</returns>
+        private static bool CompleteCopy(IEnumerable<string> paths, bool plain, Action copied)
+        {
+            bool result = PutOnClipboard(paths, plain);
+            if (result) copied?.Invoke();
+            return result;
         }
 
         /// <summary>

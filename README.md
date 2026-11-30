@@ -6,7 +6,7 @@
 
 Path copying, folder recovery, file hashing, permission management and file unlocking for Windows 10 File Explorer.
 
-- Copy paths from the context menu or with **Ctrl + Shift + C**, with multi-selection and optional double quotes
+- Copy paths from the context menu or with a customizable shortcut (default **Ctrl + Shift + C**), with multi-selection and optional double quotes
 - Automatically remember open folders and restore them from the tray menu
 - Open a custom list of fixed folders in one action
 - Calculate MD5, SHA-1, SHA-256 or SHA-512 from the context menu or by drag-and-drop

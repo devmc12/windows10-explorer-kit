@@ -118,12 +118,18 @@ namespace Win10ExplorerKit.Localization
         /// <param name="key">Stable translation key shared by all catalogs</param>
         /// <param name="arguments">Optional positional values for composite formatting</param>
         /// <returns>Translated text, English fallback, or the visibly bracketed missing key</returns>
-        public static string T(string key, params object[] arguments)
+        public static string T(string key, params object[] arguments) => TForLanguage(_language, key, arguments);
+
+        /// <summary>Translates against an explicit locale without changing the application language</summary>
+        /// <param name="language">Locale captured by the caller</param>
+        /// <param name="key">Translation key</param><param name="arguments">Optional format values</param>
+        /// <returns>Localized text with the same English fallback as UI translations</returns>
+        internal static string TForLanguage(string language, string key, params object[] arguments)
         {
             string fallback;
             if (!Catalogs[DefaultLanguage].TryGetValue(key, out fallback)) fallback = "[" + key + "]";
             string value;
-            if (!Catalogs[_language].TryGetValue(key, out value)) value = fallback;
+            if (!Catalogs[Resolve(language)].TryGetValue(key, out value)) value = fallback;
             if (arguments.Length == 0) return value;
             try { return string.Format(CultureInfo.CurrentCulture, value, arguments); }
             catch (FormatException)

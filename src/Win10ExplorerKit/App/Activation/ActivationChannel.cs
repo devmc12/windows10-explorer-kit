@@ -123,7 +123,7 @@ namespace Win10ExplorerKit.App.Activation
                 if (request.Action == "append-permissions" || request.Action == "append-unlock") ValidatePaths(request.Paths);
                 return;
             }
-            if (request == null || (request.Action != "hash" && request.Action != "settings" && request.Action != "folders" && request.Action != "unlock" && request.Action != "begin-hash" && request.Action != "append-hash"))
+            if (request == null || (request.Action != "copy-hotkey-disabled" && request.Action != "hash" && request.Action != "settings" && request.Action != "folders" && request.Action != "unlock" && request.Action != "begin-hash" && request.Action != "append-hash"))
                 throw new InvalidDataException("Invalid activation command");
             if (request.Action == "append-hash")
             {

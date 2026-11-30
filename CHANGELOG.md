@@ -2,6 +2,14 @@
 
 All notable changes to Win10 Explorer Kit are documented here.
 
+## [2.3.0] - 2026-11-30
+
+### Added
+
+- A dedicated Copy paths section in Settings with separate feature and shortcut controls.
+- Custom keyboard shortcuts with availability checks and a reset-to-default option.
+- Explorer menu labels that follow the selected shortcut, with a reminder when shortcut activation is disabled.
+
 ## [2.2.0] - 2026-11-26
 
 ### Added
