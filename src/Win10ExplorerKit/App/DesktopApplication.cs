@@ -41,6 +41,7 @@ namespace Win10ExplorerKit.App
         private bool _labelsPending;
         private bool _updatingLabels;
         private Task _labelRefresh = Task.CompletedTask;
+        private Task _pageReset = Task.CompletedTask;
         private string _displayLanguage;
         private string _displayTheme;
         private string _displayShortcut;
@@ -84,7 +85,12 @@ namespace Win10ExplorerKit.App
             _hotkey = new ExplorerHotkeyService(_settings, window => { _ = _copy.CopyAsync(window, _plain || !_settings.QuotePaths); },
                 () => Notify(TranslationService.T("error.hotkey", _settings.CopyHotkey)), () => NotifyShortcutDisabled(false));
             _preferences.CheckShortcut = _hotkey.CheckShortcut;
-            _channel = new ActivationChannel((request, token) => Dispatcher.InvokeAsync(() => Accept(request), DispatcherPriority.Background, token).Task);
+            _channel = new ActivationChannel((request, token) => Dispatcher.InvokeAsync(async () =>
+            {
+                await _pageReset;
+                token.ThrowIfCancellationRequested();
+                return Accept(request);
+            }, DispatcherPriority.Background, token).Task.Unwrap());
             _settings.Changed += SettingsChanged;
             SystemEvents.UserPreferenceChanged += SystemChanged;
             _shutdown.Tick += async (sender, tick) => { _permissionInbox.Sweep(); _unlockInbox.Sweep(); if (_instance.StopRequested()) await StopAsync(); };
@@ -126,11 +132,41 @@ namespace Win10ExplorerKit.App
             _openingWindow = true;
             try
             {
-                if (_window == null) { _window = new UI.Views.MainWindow(_hash, _preferences, _permissions, _unlock); MainWindow = _window; }
+                if (_window == null)
+                {
+                    _window = new UI.Views.MainWindow(_hash, _preferences, _permissions, _unlock);
+                    _window.HiddenToTray += WindowHidden;
+                    MainWindow = _window;
+                }
                 _window.Open(page);
             }
             finally { _openingWindow = false; }
         }
+        /// <summary>Starts one cleanup when the main window is hidden to the tray</summary>
+        /// <param name="sender">Main window</param><param name="args">Visibility notification</param>
+        private void WindowHidden(object sender, EventArgs args)
+        {
+            if (_stopping || !_pageReset.IsCompleted) return;
+            _pageReset = ClearHiddenPagesAsync();
+        }
+
+        /// <summary>Finishes settings writes and safely retires tool work before clearing hidden lists</summary>
+        /// <returns>Completion after the window can accept new inputs</returns>
+        private async Task ClearHiddenPagesAsync()
+        {
+            _window.IsEnabled = false;
+            try
+            {
+                await _preferences.PendingSave;
+                if (!_settings.KeepToolLists)
+                {
+                    await ToolListLifetime.ClearAsync(_hash, _permissions, _unlock);
+                }
+            }
+            catch (Exception ex) { AppLogger.Write("Hidden tool lists cleanup failed", ex); }
+            finally { _window.IsEnabled = true; }
+        }
+
         /// <summary>Routes feedback to the visible shell or the Windows notification area</summary><param name="message">Localized message</param>
         private void Notify(string message)
         {
@@ -199,7 +235,7 @@ namespace Win10ExplorerKit.App
             {
                 // Finish writes and preference validation before releasing handles or installer ownership
                 // The installer reports busy if this work exceeds its shutdown deadline
-                await Task.WhenAll(_permissions.Completion, _unlock.Completion, preferences);
+                await Task.WhenAll(_permissions.Completion, _unlock.Completion, preferences, _pageReset);
                 _hotkey?.Dispose();
                 try { await ShellIntegration.CompleteLabelsAsync(preferences, _labelRefresh); }
                 catch (Exception ex) { AppLogger.Write("Final shell labels update failed", ex); }

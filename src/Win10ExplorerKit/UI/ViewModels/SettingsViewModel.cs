@@ -24,6 +24,8 @@ namespace Win10ExplorerKit.UI.ViewModels
         private readonly Task _startupRead;
         public string[] Languages => TranslationService.AvailableLanguages.ToArray();
         public string[] Themes => new[] { "System", "Light", "Dark" };
+        internal Task PendingSave => _saving;
+        public bool KeepToolLists { get => _settings.KeepToolLists; set { if (value != KeepToolLists || !_saving.IsCompleted) Save(() => _settings.SetKeepToolListsAsync(value)); } }
         public string Language { get => _settings.Language; set { if (value != null && (value != Language || !_saving.IsCompleted)) Save(() => _settings.SetLanguageAsync(value)); } }
         public string Theme { get => _settings.Theme; set { if (value != null && (value != Theme || !_saving.IsCompleted)) Save(() => _settings.SetThemeAsync(value)); } }
         public bool QuotePaths { get => _settings.QuotePaths; set { if (value != QuotePaths || !_saving.IsCompleted) Save(() => _settings.SetQuotePathsAsync(value)); } }

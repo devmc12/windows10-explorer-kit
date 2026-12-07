@@ -59,6 +59,16 @@
     <TextBlock Text="{Binding [settings.startAtLogin], Source={x:Static s:LocalizedText.Instance}}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0"/>
     <ui:ToggleSwitch Cursor="Hand" OnContent="" OffContent="" Grid.Column="1" IsChecked="{Binding StartAtLogin}" VerticalAlignment="Center"/>
    </Grid>
+   <Grid Style="{StaticResource SettingRow}">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+     <TextBlock Text="{Binding [settings.keepToolLists], Source={x:Static s:LocalizedText.Instance}}" VerticalAlignment="Center"/>
+     <ui:SymbolIcon Symbol="Info20" Style="{StaticResource HelpIconStyle}" Margin="6,0,0,0" AutomationProperties.Name="{Binding [settings.keepToolListsHint], Source={x:Static s:LocalizedText.Instance}}">
+      <ui:SymbolIcon.ToolTip><ToolTip><TextBlock MaxWidth="340" TextWrapping="Wrap" Text="{Binding [settings.keepToolListsHint], Source={x:Static s:LocalizedText.Instance}}"/></ToolTip></ui:SymbolIcon.ToolTip>
+     </ui:SymbolIcon>
+    </StackPanel>
+    <ui:ToggleSwitch Grid.Column="1" Cursor="Hand" OnContent="" OffContent="" IsChecked="{Binding KeepToolLists}" VerticalAlignment="Center" AutomationProperties.Name="{Binding [settings.keepToolLists], Source={x:Static s:LocalizedText.Instance}}"/>
+   </Grid>
    <StackPanel Margin="0,8,0,0">
      <TextBlock Text="{Binding [copy.section], Source={x:Static s:LocalizedText.Instance}}" Style="{StaticResource SettingsSectionHeading}"/>
      <Separator Margin="0,0,0,4"/>

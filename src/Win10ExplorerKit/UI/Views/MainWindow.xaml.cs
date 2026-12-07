@@ -15,6 +15,7 @@ namespace Win10ExplorerKit.UI.Views
         private readonly SnackbarService _notifications = new SnackbarService();
         private bool _opening;
         internal bool AllowClose { get; set; }
+        internal event EventHandler HiddenToTray;
         /// <summary>Builds a shared navigation shell with persistent page models</summary>
         /// <param name="hash">Background hashing state</param>
         /// <param name="settings">Settings and folder commands</param>
@@ -106,7 +107,7 @@ namespace Win10ExplorerKit.UI.Views
         /// <param name="args">Window close request</param>
         protected override void OnClosing(CancelEventArgs args)
         {
-            if (!AllowClose) { args.Cancel = true; Hide(); }
+            if (!AllowClose) { args.Cancel = true; Hide(); HiddenToTray?.Invoke(this, EventArgs.Empty); }
             base.OnClosing(args);
         }
     }

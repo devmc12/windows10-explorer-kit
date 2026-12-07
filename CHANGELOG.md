@@ -2,6 +2,12 @@
 
 All notable changes to Win10 Explorer Kit are documented here.
 
+## [2.3.1] - 2026-12-07
+
+### Added
+
+- An option to clear file hash, permissions and unlock lists when closing the window. Lists are retained by default until the application exits.
+
 ## [2.3.0] - 2026-11-30
 
 ### Added

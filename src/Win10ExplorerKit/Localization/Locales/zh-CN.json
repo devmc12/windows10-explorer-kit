@@ -1,4 +1,6 @@
 {
+  "settings.keepToolLists": "关闭窗口后保留列表",
+  "settings.keepToolListsHint": "在内存中保留文件哈希、文件权限和文件解锁列表。关闭此项后，关闭窗口会取消未完成任务并清空这些列表。退出程序始终清空。",
   "permissions.principals": "用户和组",
   "permissions.selectAll": "全选",
   "permissions.principalsSelected": "已选 {0}/{1}",

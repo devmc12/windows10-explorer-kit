@@ -1,4 +1,6 @@
 {
+  "settings.keepToolLists": "Keep lists when closing the window",
+  "settings.keepToolListsHint": "Keep file hash, permissions and unlock lists in memory. When off, closing the window cancels pending work and clears these lists. Exiting the app always clears them.",
   "permissions.principals": "Users and groups",
   "permissions.selectAll": "Select all",
   "permissions.principalsSelected": "{0}/{1} selected",

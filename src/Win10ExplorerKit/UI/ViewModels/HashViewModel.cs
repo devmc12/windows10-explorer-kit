@@ -18,6 +18,8 @@ namespace Win10ExplorerKit.UI.ViewModels
         private const int RefreshMilliseconds = 100;
         // Keep idle workers briefly so adjacent shell batches do not repeatedly create reader threads
         private const int IdleGraceMilliseconds = 500;
+        // Milliseconds between checks for an existing asynchronous round transition
+        private const int TransitionWaitMilliseconds = 20;
         private readonly SettingsService _settings;
         private readonly Action<string> _notify;
         private readonly Func<string, bool> _copy;
@@ -186,6 +188,14 @@ namespace Win10ExplorerKit.UI.ViewModels
             try { await StopQueueAsync(); }
             finally { _changing = false; AppendDeferred(); Refresh(); }
         }
+        /// <summary>Waits for an existing transition before clearing a hidden window's hash state</summary>
+        /// <returns>Completion after readers stop and old rows are discarded</returns>
+        internal async Task ClearForWindowAsync()
+        {
+            while (_changing && !_closing) await Task.Delay(TransitionWaitMilliseconds);
+            await ChangeAsync(true);
+        }
+
         /// <summary>Clears results or changes the algorithm as an atomic queue transition</summary>
         /// <param name="clear">Whether to discard existing inputs</param>
         /// <param name="algorithm">Optional replacement algorithm</param>

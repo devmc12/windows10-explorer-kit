@@ -24,6 +24,7 @@ namespace Win10ExplorerKit.Configuration
         // Canonical locale code resolved from saved settings or first-run system language
         public string Language { get; private set; }
         public string Theme { get; private set; }
+        public bool KeepToolLists { get; private set; }
         // Persistent output format shared by hotkey and shell commands
         public bool QuotePaths { get; private set; }
         public bool CopyEnabled { get; private set; }
@@ -88,6 +89,7 @@ namespace Win10ExplorerKit.Configuration
             Language = TranslationService.Resolve(current.Get("General", "Language", "en"));
             string theme = current.Get("General", "Theme", "System");
             Theme = theme == "Light" || theme == "Dark" ? theme : "System";
+            KeepToolLists = current.GetBoolean("General", "KeepToolLists", true);
             QuotePaths = current.GetBoolean("Copy", "QuotePaths", true);
             CopyEnabled = current.GetBoolean("Copy", "Enabled", true);
             CopyHotkeyEnabled = current.GetBoolean("Copy", "HotkeyEnabled", true);
@@ -224,6 +226,16 @@ namespace Win10ExplorerKit.Configuration
         /// <summary>Persists the selected appearance without changing other preferences</summary>
         /// <param name="theme">System, Light or Dark</param>
         public void SetTheme(string theme) => SetThemeAsync(theme, false).GetAwaiter().GetResult();
+
+        /// <summary>Saves the in-memory list retention policy without changing other preferences</summary>
+        /// <param name="keep">Whether closing the window retains tool lists</param>
+        /// <returns>Completion after persistence and preference notification</returns>
+        internal async Task SetKeepToolListsAsync(bool keep)
+        {
+            await UpdateAsync(doc => doc.Set("General", "KeepToolLists", keep ? "true" : "false"), true);
+            KeepToolLists = keep;
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
 
         /// <summary>Persists theme selection before publishing it on the caller's context</summary>
         /// <param name="theme">System, Light or Dark</param><param name="background">Whether to persist on a pool thread</param>

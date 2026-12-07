@@ -248,7 +248,9 @@ namespace Win10ExplorerKit.UI.ViewModels
         {
             if (!CanEdit) return;
             foreach (var row in Rows.Where(row => all || _selected.Contains(row.Path)).ToArray()) { Rows.Remove(row); _byPath.Remove(row.Path); }
-            _selected = Array.Empty<string>(); Refresh();
+            _selected = Array.Empty<string>();
+            if (Rows.Count == 0) _done = _total = 0;
+            Refresh();
         }
 
         /// <summary>Updates translated row results and labels</summary>
