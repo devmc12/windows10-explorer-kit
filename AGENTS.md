@@ -15,6 +15,7 @@
 - Give each configuration constant, path, error code, and time threshold its own comment explaining meaning or units
 - Keep comments concise and update them when behavior changes; avoid narrating obvious code
 - Keep UI strings in locale JSON files and use `TranslationService.T`, with English fallback
+- Group locale keys by feature and UI section, keeping English and Chinese keys in the same order
 - Persist preferences through the configuration service and preserve unknown INI entries
 
 ## Build and Documentation

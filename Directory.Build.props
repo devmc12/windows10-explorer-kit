@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Version>2.3.1</Version>
     <!-- Last successful package revision, incremented only by Package.ps1 -->
-    <BuildRevision>3</BuildRevision>
+    <BuildRevision>4</BuildRevision>
     <AssemblyVersion>$(Version).0</AssemblyVersion>
     <FileVersion>$(Version).$(BuildRevision)</FileVersion>
     <InformationalVersion>$(FileVersion)</InformationalVersion>
