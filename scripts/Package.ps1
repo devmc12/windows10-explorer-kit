@@ -85,6 +85,10 @@ try {
         }
         New-Item -ItemType Directory -Path (Join-Path $stage 'assets') -Force | Out-Null
         Copy-Item -LiteralPath (Join-Path $root 'src\Win10ExplorerKit\Resources\app.png') -Destination (Join-Path $stage 'assets')
+        # New-Item -ItemType Directory -Path (Join-Path $stage 'docs\images') -Force | Out-Null
+        # foreach ($file in @('file-hashes-en.png','file-hashes-zh-CN.png')) {
+        #     Copy-Item -LiteralPath (Join-Path $root "docs\images\$file") -Destination (Join-Path $stage 'docs\images')
+        # }
         foreach ($file in @('README.md','README.zh.md')) {
             $path = Join-Path $stage $file
             $content = [System.IO.File]::ReadAllText($path).Replace('src/Win10ExplorerKit/Resources/app.png', 'assets/app.png')

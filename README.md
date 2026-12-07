@@ -15,6 +15,8 @@ Path copying, folder recovery, file hashing, permission management and file unlo
 - Switch between English and Simplified Chinese and configure login startup
 - Choose system, light or dark appearance
 
+![Win10 Explorer Kit — File hashes](docs/images/file-hashes-en.png)
+
 ## Install
 
 Requires **Windows 10 x86/x64** and [.NET Framework 4.8 or later](https://dotnet.microsoft.com/en-us/download/dotnet-framework/net48). Download from GitHub Releases:
@@ -83,6 +85,7 @@ windows10-explorer-kit/                     # Repository root
 │   ├── inno/INNO-LICENSE.txt               # Inno Setup license
 │   ├── licenses/                           # UI and runtime-library licenses
 │   └── portable/                           # Portable marker and cleanup script
+├── docs/images/                            # README screenshots
 ├── artifacts/<version>/                    # Generated release files, ignored by Git
 ├── Win10ExplorerKit.sln                    # Solution containing app and tests
 ├── Directory.Build.props                   # Shared build settings and version

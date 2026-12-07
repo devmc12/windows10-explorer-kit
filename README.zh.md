@@ -15,6 +15,8 @@
 - 支持英文、简体中文切换和可配置的登录自启
 - 支持跟随系统、浅色和深色主题
 
+![Win10 Explorer Kit — 文件哈希](docs/images/file-hashes-zh-CN.png)
+
 ## 安装使用
 
 需要 **Windows 10 x86/x64** 和 [.NET Framework 4.8 或更新版本](https://dotnet.microsoft.com/zh-cn/download/dotnet-framework/net48)。从 GitHub Releases 下载：
@@ -83,6 +85,7 @@ windows10-explorer-kit/                     # 项目根目录
 │   ├── inno/INNO-LICENSE.txt               # Inno Setup 许可证
 │   ├── licenses/                           # 界面与运行库许可证
 │   └── portable/                           # 解压版标记与取消注册清理脚本
+├── docs/images/                            # README 界面截图
 ├── artifacts/<version>/                    # 发布产物，不纳入 Git
 ├── Win10ExplorerKit.sln                    # 包含应用和测试的解决方案
 ├── Directory.Build.props                   # 公共构建配置与统一版本
