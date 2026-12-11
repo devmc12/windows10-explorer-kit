@@ -11,6 +11,8 @@ namespace Win10ExplorerKit.UI.Tray
 {
     internal sealed class TrayController : IDisposable
     {
+        // Horizontal distance from the parent item after automatic submenu placement (DIPs)
+        private const double SubmenuOutwardOffset = 10;
         private readonly SettingsService _settings;
         private readonly SettingsViewModel _model;
         private readonly Action<string> _open;
@@ -99,16 +101,42 @@ namespace Win10ExplorerKit.UI.Tray
             menu.Items.Add(new Separator());
             menu.Items.Add(Item("settings.title", () => _open("settings")));
             var languages = new MenuItem { Header = TranslationService.T("tray.language").Replace("&", "") };
+            languages.SetResourceReference(FrameworkElement.StyleProperty, "TraySubmenuHeaderStyle");
+            languages.SubmenuOpened += (sender, args) =>
+                _dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => AdjustLanguageSubmenu(languages)));
             foreach (string code in TranslationService.AvailableLanguages)
             {
-                string selected = code;
-                var item = new MenuItem { Header = TranslationService.LanguageName(code), IsCheckable = true, IsChecked = code == _settings.Language };
-                item.Click += (sender, args) => QueueCommand(() => _model.Language = selected);
-                languages.Items.Add(item);
+                languages.Items.Add(LanguageItem(code));
             }
             menu.Items.Add(languages);
             menu.Items.Add(Item("settings.openLogs", _model.OpenLogs));
             menu.Items.Add(new Separator()); menu.Items.Add(Item("tray.exit", _exit));
+        }
+
+        /// <summary>Creates a language option with a check mark for the active locale</summary>
+        /// <param name="code">Locale code to apply</param>
+        /// <returns>Selectable language entry</returns>
+        private MenuItem LanguageItem(string code)
+        {
+            var item = new MenuItem
+            {
+                Header = TranslationService.LanguageName(code),
+                Icon = code == _settings.Language ? new TextBlock { Text = "✓", FontWeight = FontWeights.SemiBold } : null
+            };
+            item.Click += (sender, args) => QueueCommand(() => _model.Language = code);
+            return item;
+        }
+
+        /// <summary>Moves the language submenu away after WPF chooses its available side</summary>
+        /// <param name="item">Language submenu header</param>
+        private void AdjustLanguageSubmenu(MenuItem item)
+        {
+            if (_disposed || !item.IsSubmenuOpen || !(item.Template?.FindName("Popup", item) is Popup popup) ||
+                !(item.Template?.FindName("MenuItemContent", item) is FrameworkElement target) ||
+                !(popup.Child is FrameworkElement content)) return;
+            System.Windows.Point targetPosition = target.PointToScreen(new System.Windows.Point());
+            System.Windows.Point contentPosition = content.PointToScreen(new System.Windows.Point());
+            popup.HorizontalOffset = contentPosition.X < targetPosition.X ? -SubmenuOutwardOffset : SubmenuOutwardOffset;
         }
         /// <summary>Reports background feedback without forcing open the main window</summary><param name="message">Localized message</param>
         internal void Notify(string message) => _icon.ShowBalloonTip(4000, ProductInfo.Name, message, Forms.ToolTipIcon.Info);

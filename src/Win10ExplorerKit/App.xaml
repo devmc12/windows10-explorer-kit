@@ -75,6 +75,70 @@
      </ControlTemplate>
     </Setter.Value></Setter>
    </Style>
+   <ControlTemplate x:Key="TraySubmenuHeaderTemplate" TargetType="{x:Type MenuItem}">
+    <Grid>
+     <Grid.RowDefinitions>
+      <RowDefinition Height="*"/>
+      <RowDefinition Height="Auto"/>
+     </Grid.RowDefinitions>
+     <Border x:Name="HeaderSurface" Grid.Row="1" Margin="4,1" BorderThickness="1" CornerRadius="4">
+      <Grid x:Name="MenuItemContent" Margin="8,6">
+       <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+       </Grid.ColumnDefinitions>
+       <ContentPresenter x:Name="Icon" Grid.Column="0" Margin="0,0,6,0" VerticalAlignment="Center" Content="{TemplateBinding Icon}"/>
+       <ContentPresenter x:Name="Header" Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"/>
+       <ui:SymbolIcon x:Name="Chevron" Grid.Column="2" Margin="0,3,0,0" VerticalAlignment="Center" FontSize="{TemplateBinding FontSize}" Symbol="ChevronRight20"/>
+      </Grid>
+     </Border>
+     <Popup x:Name="Popup" Grid.Row="1" AllowsTransparency="True" Focusable="False" IsOpen="{TemplateBinding IsSubmenuOpen}" Placement="Right" PlacementTarget="{Binding ElementName=MenuItemContent}" PopupAnimation="None" VerticalOffset="-20">
+      <Border x:Name="SubmenuBorder" Margin="12,10,12,30" Padding="0,3" Background="{DynamicResource FlyoutBackground}" BorderBrush="{DynamicResource FlyoutBorderBrush}" BorderThickness="1" CornerRadius="8" SnapsToDevicePixels="True">
+       <Border.Effect>
+        <DropShadowEffect BlurRadius="20" Direction="270" Opacity="0.135" ShadowDepth="10" Color="#202020"/>
+       </Border.Effect>
+       <ScrollViewer CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+       </ScrollViewer>
+      </Border>
+     </Popup>
+    </Grid>
+    <ControlTemplate.Triggers>
+     <Trigger Property="Icon" Value="{x:Null}">
+      <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+      <Setter TargetName="Icon" Property="Margin" Value="0"/>
+     </Trigger>
+     <Trigger Property="IsHighlighted" Value="True">
+      <Setter TargetName="HeaderSurface" Property="Background" Value="{DynamicResource MenuBarItemBackgroundSelected}"/>
+     </Trigger>
+     <MultiTrigger>
+      <MultiTrigger.Conditions>
+       <Condition Property="IsMouseOver" Value="True"/>
+       <Condition Property="IsPressed" Value="False"/>
+      </MultiTrigger.Conditions>
+      <Setter TargetName="HeaderSurface" Property="Background" Value="{DynamicResource MenuBarItemBackgroundSelected}"/>
+     </MultiTrigger>
+     <MultiTrigger>
+      <MultiTrigger.Conditions>
+       <Condition Property="IsMouseOver" Value="True"/>
+       <Condition Property="IsPressed" Value="True"/>
+      </MultiTrigger.Conditions>
+      <Setter TargetName="HeaderSurface" Property="Background" Value="{DynamicResource MenuBarItemBackgroundPressed}"/>
+     </MultiTrigger>
+     <Trigger Property="IsEnabled" Value="False">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}"/>
+      <Setter TargetName="Chevron" Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}"/>
+     </Trigger>
+    </ControlTemplate.Triggers>
+   </ControlTemplate>
+   <Style x:Key="TraySubmenuHeaderStyle" TargetType="{x:Type MenuItem}" BasedOn="{StaticResource UiMenuItem}">
+    <Style.Triggers>
+     <Trigger Property="Role" Value="SubmenuHeader">
+      <Setter Property="Template" Value="{StaticResource TraySubmenuHeaderTemplate}"/>
+     </Trigger>
+    </Style.Triggers>
+   </Style>
    <!-- Adapts the WPF UI column-header template with faster sorting transitions -->
    <Style x:Key="KitTableHeaderStyle" TargetType="DataGridColumnHeader" BasedOn="{StaticResource DefaultDataGridColumnHeaderStyle}">
     <Setter Property="Background" Value="{DynamicResource KitHeaderBrush}"/>

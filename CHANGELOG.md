@@ -2,6 +2,13 @@
 
 All notable changes to Win10 Explorer Kit are documented here.
 
+## [2.3.2] - 2026-12-11
+
+### Fixed
+
+- The tray language submenu now remains aligned with its parent item and opens farther away while preserving automatic left or right placement.
+- Language choices use a check mark instead of a checkbox.
+
 ## [2.3.1] - 2026-12-07
 
 ### Added
